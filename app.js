@@ -38,6 +38,11 @@ function value(x){
   const pv=thresholds[0].prices[1]*research.hkdCny;
   return {cases:v,terminalValue:v[1],ev:pv,pv,lo,hi,thresholds,targetDate:m.targetDate,valuationDate:m.valuationDate};
  }
+ if(m.annualReturnRates){
+  const returns=m.annualReturnRates.map(rate=>({rate,price:v[1]/(1+rate)}));
+  const [ten,upper,lower]=returns;
+  return {cases:v,terminalValue:v[1],ev:ten.price,pv:ten.price,lo:lower.price,hi:upper.price,returns,targetDate:m.targetDate,valuationDate:m.valuationDate};
+ }
  const pv=m.reviewBuyZone?m.reviewValueToday:m.type==='lookthrough'?v[1]:v[1]/Math.pow(1.12,m.discountYears??.5);
  const zone=m.reviewBuyZone|| (m.type==='lookthrough'?m.buyZone:[pv*(1-m.margin[0]),pv*(1-m.margin[1])]);
  // ev is a compatibility alias for present value everywhere, never a terminal price.
@@ -122,7 +127,7 @@ function signal(x){
  if(x.gate==='failed')return ['暂不估值','bad','论点失效，须重建模型'];
  const wait=x.nextDisclosure;
  const reference=(wait?'财报锚 '+wait.anchor+'；'+wait.reason+'；':'')+executionText(x)+'；'+(dated!==today?'按 '+dated+' 报价作历史比较，非实时判断；':'');
- if(x.model.type==='sotp'&&x.executionHold){
+ if((x.model.type==='sotp'||x.model.annualReturnRates)&&x.executionHold){
   const label=p<v.lo?'低于试算区，复核风险':p<=v.hi?'试算达区，暂不建仓':'高于试算区，现金待核';
   return [label,'pending',reference];
  }
@@ -207,12 +212,14 @@ function render(){
  '<td class="num">'+fmt(raw,d)+(x.market==='HK'?' HKD':' CNY')+'<span class="meta">'+escapeHTML(x.quote?.time||'缺失')+'</span><span class="meta">'+escapeHTML(x.quoteOrigin)+'</span>'+(x.market==='HK'?'<span class="meta">≈ '+fmt(p,2)+' CNY</span>':'')+'</td>'+
  '<td><span class="pill '+s[1]+'">'+s[0]+'</span><span class="meta">'+escapeHTML(s[2])+'</span></td>'+
  '<td><span class="pill pending">'+escapeHTML(progress(x))+'</span><span class="meta">'+fulfillment(x)+'</span><span class="meta">'+escapeHTML(x.analysis?.verdict||'')+'</span></td>'+
- '<td class="num">'+(v?fmt(v.cases[scenario],d):'暂停')+'<span class="meta">'+escapeHTML(timeLabel(x))+'</span></td><td class="num">'+(v?fmt(v.pv,d):'暂停')+'<span class="meta">估值日 '+escapeHTML(x.model.valuationDate)+' / '+escapeHTML(x.model.type==='sotp'?'基准情景年化12.5%入场参照':valuationLabel(x))+'</span></td>'+
+ '<td class="num">'+(v?fmt(v.cases[scenario],d):'暂停')+'<span class="meta">'+escapeHTML(timeLabel(x))+'</span></td><td class="num">'+(v?fmt(v.pv,d):'暂停')+'<span class="meta">估值日 '+escapeHTML(x.model.valuationDate)+' / '+escapeHTML(x.model.type==='sotp'?'基准情景年化12.5%入场参照':x.model.annualReturnRates?'基准情景年化10%入场上限':valuationLabel(x))+'</span></td>'+
  '<td class="num">'+(v?fmt(v.lo,d)+'–'+fmt(v.hi,d):'不沿用旧值')+(x.additionReview?.cashGate?'<span class="meta">恢复情景；现金未支持</span>':'')+'</td>'+
  '<td class="num">'+escapeHTML(scenarioReturnText(x,v,p))+'</td>'+
  '<td class="thesis">'+escapeHTML(x.catalyst)+'</td><td class="report factcell">'+escapeHTML(x.fact)+'<span class="meta">'+escapeHTML(x.verification)+'</span></td></tr>';
  }).join('');
  const drafts=state.filter(x=>x.model).length,counts=reviewCounts();
+ const wusSummary=$('wusPrices');
+ if(wusSummary){const v=value(state.find(x=>x.code==='002463'));wusSummary.textContent=fmt(v.lo,2)+'–'+fmt(v.hi,2)+' 元';}
  const platformSummary=$('platformPrices');
  if(platformSummary){
   platformSummary.textContent=state.filter(x=>x.model?.type==='sotp').map(x=>{
@@ -257,7 +264,13 @@ function openDetail(x){
   body+='<section class="section audit"><h3>腾讯2026Q3 · 新关注区 '+fmt(dcf[1]*0.75/fx,2)+'–'+fmt(dcf[1]*0.85/fx,2)+' HKD（暂不建仓）</h3><p>'+escapeHTML(t.strategy)+'</p><p><b>经营门槛：</b>'+escapeHTML(t.gate)+'</p><p><b>撤回条件：</b>'+escapeHTML(t.fail)+'</p><p>压力 / 基准 / 修复现值（HKD）：'+dcf.map(n=>fmt(n/fx,2)).join(' / ')+'。压力值不是底价。</p><p>未来五年股东现金试算（人民币十亿元）：</p><ul>'+t.scenarios.map((z,i)=>'<li>'+scenarioNames[i]+'：'+z.flows.join(' → ')+'；要求回报 '+fmt(z.rate*100,0)+'%，永续增长 '+fmt(z.growth*100,1)+'%，上市投资计入 '+fmt(z.realization*100,0)+'%。</li>').join('')+'</ul><p>只改变基准要求回报：'+t.rateSensitivity.map(z=>fmt(z.rate*100,0)+'% → '+fmt(z.pv/fx,2)+' HKD').join('；')+'。非上市投资不计、净债务不重复扣；融资与少数权益等在现金里留有扣减，详见报告。</p><p><a href="'+escapeHTML(t.report)+'" target="_blank" rel="noopener">详细财报与现金模型 ↗</a></p></section>';
   if(archived)body+='</details>';
  }
- if(x.fullReview){const f=x.fullReview;body+='<section class="section audit"><h3>'+escapeHTML(x.model?.type==='sotp'?'平台公司财报专项复核':f.report?'腾讯财报专项复核':'全池财报与宏观复核')+' · '+escapeHTML(f.date)+'</h3><p><b>披露口径：</b>'+escapeHTML(f.reportPeriod)+'</p><p>'+escapeHTML(f.facts)+'</p><p>'+escapeHTML(f.cash)+'</p><p><b>独立判断：</b>'+escapeHTML(f.judgment)+'</p><p><b>价格处理：</b>'+escapeHTML(f.priceDecision)+'</p><p><b>尚需证明：</b>'+escapeHTML(f.limitation)+'</p><p><a href="'+escapeHTML(f.source)+'" target="_blank" rel="noopener">财报/披露入口 ↗</a></p>'+(f.secondarySource?'<p><a href="'+escapeHTML(f.secondarySource)+'" target="_blank" rel="noopener">二手权重线索（未用于重估） ↗</a></p>':'')+'<a href="'+escapeHTML(f.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/FULL-REVIEW-2026-11-11.md')+'" target="_blank" rel="noopener">对应复核报告 ↗</a></section>';}
+ if(x.wusReview){
+  const w=x.wusReview;
+  const rate=v.returns[1].rate;
+  const stress=w.stressMultiples.map(m=>fmt(x.model.inputs[1]*m/(1+rate),2));
+  body+='<section class="section audit"><h3>沪电股份 · 一年回报门槛（暂不建仓）</h3><p>基准情景回报要求与入场上限：'+v.returns.map(t=>fmt(t.rate*100,1)+'% → '+fmt(t.price,2)+' 元').join('；')+'。条件关注区采用12.5%–15%。以上为价格回报，不含股息和税费。</p><p>基准盈利不变、退出PE降至 '+w.stressMultiples.join('–')+' 倍时，12.5%门槛为 '+stress.join('–')+' 元；更低价格先排查现金与订单风险。</p><p>旧 '+fmt(w.previousEps,2)+' 元EPS × '+w.previousMultiple+' 倍PE所对应的 '+w.previousZone.map(n=>fmt(n,2)).join('–')+' 元历史区间已归档。</p><p><a href="'+escapeHTML(w.report)+'" target="_blank" rel="noopener">完整估值推导与风险 ↗</a></p></section>';
+ }
+ if(x.fullReview){const f=x.fullReview;body+='<section class="section audit"><h3>'+escapeHTML(x.model?.type==='sotp'?'平台公司财报专项复核':x.wusReview?'沪电股份财报与订单复核':f.report?'腾讯财报专项复核':'全池财报与宏观复核')+' · '+escapeHTML(f.date)+'</h3><p><b>披露口径：</b>'+escapeHTML(f.reportPeriod)+'</p><p>'+escapeHTML(f.facts)+'</p><p>'+escapeHTML(f.cash)+'</p><p><b>独立判断：</b>'+escapeHTML(f.judgment)+'</p><p><b>价格处理：</b>'+escapeHTML(f.priceDecision)+'</p><p><b>尚需证明：</b>'+escapeHTML(f.limitation)+'</p><p><a href="'+escapeHTML(f.source)+'" target="_blank" rel="noopener">财报/披露入口 ↗</a></p>'+(f.secondarySource?'<p><a href="'+escapeHTML(f.secondarySource)+'" target="_blank" rel="noopener">二手权重线索（未用于重估） ↗</a></p>':'')+'<a href="'+escapeHTML(f.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/FULL-REVIEW-2026-11-11.md')+'" target="_blank" rel="noopener">对应复核报告 ↗</a></section>';}
  body+=evidenceDetail(x);
  if(x.quarterReview){const q=x.quarterReview;body+='<section class="section audit"><h3>季度复核 · '+escapeHTML(q.date)+' · '+escapeHTML(q.status)+'</h3>'+Object.entries(q.fields).map(([k,v])=>'<p><b>'+escapeHTML(k)+'：</b>'+escapeHTML(v)+'</p>').join('')+(q.sources||[]).map(([label,url])=>'<p><a href="'+escapeHTML(url)+'" target="_blank" rel="noopener">'+escapeHTML(label)+'</a></p>').join('')+'<a href="'+escapeHTML(q.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/QUARTERLY-REVIEW-2026-10-30.md')+'" target="_blank" rel="noopener">完整季度报告 ↗</a></section>';}
  body+='<section class="section audit"><h3>执行限制与复核时点</h3><p>'+escapeHTML(executionText(x))+'</p><p>经营状态：'+escapeHTML(x.conditionStatus==='verified'?'已核验':'待核验')+'；模型复核日期 '+escapeHTML(x.modelReviewedAt)+'；下次最迟复核 '+escapeHTML(x.modelReviewDueAt)+'。投资持有期与模型复核期限分别管理。</p>'+(x.bankReconciliation?'<p>'+escapeHTML(bankBridgeText(x))+'</p>':'')+'</section>';
@@ -299,9 +312,11 @@ function openDetail(x){
  if(v&&x.model.type==='sotp'){
   body+=platformDetail(x,v,p);
  }else if(v){
-  body+='<p class="audit">'+escapeHTML(timeLabel(x))+'；模型基准现值／对照值 '+fmt(v.pv,d)+'元，关注区 '+fmt(v.lo,d)+'–'+fmt(v.hi,d)+'元。</p>';
+  if(x.model.annualReturnRates)body+='<p class="audit">'+escapeHTML(timeLabel(x))+'；基准退出价 '+fmt(v.terminalValue,d)+' 元。压力情景不是底价，价格达区仍须通过经营核验。</p>';
+  else body+='<p class="audit">'+escapeHTML(timeLabel(x))+'；模型基准现值／对照值 '+fmt(v.pv,d)+'元，关注区 '+fmt(v.lo,d)+'–'+fmt(v.hi,d)+'元。</p>';
   body+='<section class="section"><h3>可复算情景：参数均为研究假设</h3><div class="grid">'+scenarioNames.map((n,i)=>'<div class="card inputs"><small>'+n+' · '+(i===1?'定价参照':'敏感性边界')+'</small><strong>'+fmt(v.cases[i],d)+'元</strong><p class="small">'+escapeHTML(formula(x,i))+'</p><p class="small">情景价格收益 '+(!x.model.targetDate||x.model.targetDate<=chinaToday()?'目标日未确认或已到期，不计远期收益':p===null?'缺行情':pct(v.cases[i]/p-1)+' · 至 '+escapeHTML(x.model.targetDate))+'</p></div>').join('')+'</div><p class="small">思源为2027专题；东鹏/长江为2026年度情景；其他核心按正常化年参照，未设退出日的情景不计算远期价格收益。ETF仍为历史前十与剩余篮子折价。6–18个月为投资期，3–6个月是经营核验窗口。三种情景不分配未经验证的概率，不计算虚假统计胜率。</p></section>';
  if(x.model.evidenceUrl)body+='<p class="small"><a href="'+escapeHTML(x.model.evidenceUrl)+'" target="_blank" rel="noopener">估值锚数据来源 ↗</a> · '+escapeHTML(x.model.reference||'')+'</p>';
+ if(!x.model.annualReturnRates){
  body+='<section class="section"><h3>条件关注区与反向核验</h3><p class="small">基准估值 '+fmt(v.ev,d)+'；'+(x.model.type==='lookthrough'?'持仓穿透核心区 '+fmt(v.lo,d)+'–'+fmt(v.hi,d)+'，安全边际已经逐项计入，不再二次折现。':(x.model.reviewBuyZone?'沿用专题今天现值与条件区，不重复折现；':x.model.type==='cash-dcf'?'现金情景已经是估值日现值，不做二次折现；':x.model.discountYears===0?'PB模型已经是现值，不再做半年折现；':'盈利情景值 '+fmt(v.terminalValue,2)+'按12%、'+fmt(x.model.discountYears??.5,2)+'年折现因子折为 '+fmt(v.pv,2)+'；该因子为沿用的估值压力余量，不代表实际退出日或保证回报。')+'相对模型现值的区间折价 '+safetyText(v)+'；条件区 '+fmt(v.lo,d)+'–'+fmt(v.hi,d)+' CNY。以上折价不能替代现金回报、再投资或资产归属核验。')+'</p>';
  if(p!==null&&x.additionReview?.bank){
  const b=x.additionReview.bank,needed=b.growth[1]+p/b.modelBps*(b.cost[1]-b.growth[1]);
@@ -311,6 +326,7 @@ function openDetail(x){
  body+='<p>按本轮基准倍数及同一折现口径，要使模型现值等于当前价格，需要 '+label+' '+fmt(impliedInput(x,p,v),2)+' 元；本轮基准假设为 '+fmt(x.model.inputs[1],2)+' 元。该反推未额外要求关注区安全边际，不证明公司能实现。</p>';
  }
  body+='</section>';
+ }
  } else body+='<section class="section"><h3>为何暂停价格结论</h3><p>'+escapeHTML(x.risk)+'</p><p>缺少重估输入时不使用旧终值自动生成买入/卖出标签。暂停定价不等于估值为零或建议清仓。</p></section>';
  body+='<div class="conditions section"><div class="card"><small>未来3–6月需要看到</small>'+escapeHTML(x.catalyst)+'</div><div class="card"><small>论点失效 / 风险</small>'+escapeHTML(x.risk)+'</div></div>';
  body+='<details class="section"><summary>旧版对照（失效归档，禁止直接交易）</summary><p class="small">'+escapeHTML(x.historical.model)+'</p><p>旧情景终值：'+x.historical.value.map(n=>fmt(n,2)).join(' / ')+'；当时没有完整计算链，因此不将差异解释为客观价值变化。</p><p class="small">旧资料（本轮未核验）：'+escapeHTML(x.historical.report)+'</p></details>';
@@ -353,7 +369,7 @@ $('auditItems').innerHTML=research.auditReview.items.map(([name,note])=>'<li><b>
 $('expansionMethod').textContent=research.expansion.scope+' '+research.expansion.method+' '+research.expansion.boundary;
 $('reviewHeading').textContent=state.length+'项逐项审查 · 点击查看公式、证据与催化';
 $('tier').options[0].textContent='全部'+state.length+'项';$('tier').options[1].textContent=state.length+'项条件情景';
-for(const [id,code] of [['viewTencent','00700'],['viewAlibaba','09988']]){
+for(const [id,code] of [['viewTencent','00700'],['viewAlibaba','09988'],['viewWus','002463']]){
  const button=$(id);
  if(button)button.onclick=()=>openDetail(state.find(x=>x.code===code));
 }
