@@ -72,7 +72,7 @@ function scenarioReturnText(x,v=value(x),p=price(x)){
 function safetyText(v){return fmt((1-v.hi/v.pv)*100,1)+'%–'+fmt((1-v.lo/v.pv)*100,1)+'%';}
 function impliedInput(x,p=price(x),v=value(x)){
  if(p===null||!v||!x.model.multiples)return null;
- const factor=x.model.reviewBuyZone?v.terminalValue/v.pv:Math.pow(1.12,x.model.discountYears??.5);
+ const factor=v.returns?1+v.returns[0].rate:x.model.reviewBuyZone?v.terminalValue/v.pv:Math.pow(1.12,x.model.discountYears??.5);
  return (p*factor-x.model.extra[1])/x.model.multiples[1];
 }
 function valuationLabel(x){return {sensitivity:'报表敏感性，未启用',reference:'旧情景／待核对照',conditional:'条件模型，经营待核'}[x.valuationStatus]||'模型待核';}
@@ -220,6 +220,8 @@ function render(){
  const drafts=state.filter(x=>x.model).length,counts=reviewCounts();
  const wusSummary=$('wusPrices');
  if(wusSummary){const v=value(state.find(x=>x.code==='002463'));wusSummary.textContent=fmt(v.lo,2)+'–'+fmt(v.hi,2)+' 元';}
+ const metalsSummary=$('metalsPrices');
+ if(metalsSummary)metalsSummary.textContent=['601899','000807','603993'].map(code=>state.find(x=>x.code===code)).filter(x=>x?.metalsReview).map(x=>{const v=value(x);return x.name+' '+fmt(v.lo,2)+'–'+fmt(v.hi,2)+' 元';}).join(' · ');
  const platformSummary=$('platformPrices');
  if(platformSummary){
   platformSummary.textContent=state.filter(x=>x.model?.type==='sotp').map(x=>{
@@ -270,7 +272,13 @@ function openDetail(x){
   const stress=w.stressMultiples.map(m=>fmt(x.model.inputs[1]*m/(1+rate),2));
   body+='<section class="section audit"><h3>沪电股份 · 一年回报门槛（暂不建仓）</h3><p>基准情景回报要求与入场上限：'+v.returns.map(t=>fmt(t.rate*100,1)+'% → '+fmt(t.price,2)+' 元').join('；')+'。条件关注区采用12.5%–15%。以上为价格回报，不含股息和税费。</p><p>基准盈利不变、退出PE降至 '+w.stressMultiples.join('–')+' 倍时，12.5%门槛为 '+stress.join('–')+' 元；更低价格先排查现金与订单风险。</p><p>旧 '+fmt(w.previousEps,2)+' 元EPS × '+w.previousMultiple+' 倍PE所对应的 '+w.previousZone.map(n=>fmt(n,2)).join('–')+' 元历史区间已归档。</p><p><a href="'+escapeHTML(w.report)+'" target="_blank" rel="noopener">完整估值推导与风险 ↗</a></p></section>';
  }
- if(x.fullReview){const f=x.fullReview;body+='<section class="section audit"><h3>'+escapeHTML(x.model?.type==='sotp'?'平台公司财报专项复核':x.wusReview?'沪电股份财报与订单复核':f.report?'腾讯财报专项复核':'全池财报与宏观复核')+' · '+escapeHTML(f.date)+'</h3><p><b>披露口径：</b>'+escapeHTML(f.reportPeriod)+'</p><p>'+escapeHTML(f.facts)+'</p><p>'+escapeHTML(f.cash)+'</p><p><b>独立判断：</b>'+escapeHTML(f.judgment)+'</p><p><b>价格处理：</b>'+escapeHTML(f.priceDecision)+'</p><p><b>尚需证明：</b>'+escapeHTML(f.limitation)+'</p><p><a href="'+escapeHTML(f.source)+'" target="_blank" rel="noopener">财报/披露入口 ↗</a></p>'+(f.secondarySource?'<p><a href="'+escapeHTML(f.secondarySource)+'" target="_blank" rel="noopener">二手权重线索（未用于重估） ↗</a></p>':'')+'<a href="'+escapeHTML(f.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/FULL-REVIEW-2026-11-11.md')+'" target="_blank" rel="noopener">对应复核报告 ↗</a></section>';}
+ if(x.metalsReview){
+  const m=x.metalsReview,rate=v.returns[1].rate;
+  const stress=m.stressMultiples.map(n=>fmt(x.model.inputs[1]*n/(1+rate),2)).join('–');
+  const bridge=m.earnings.map((n,i)=>'<li>'+scenarioNames[i]+'：'+m.drivers.map((a,j)=>a.label+' '+fmt(m.inputs[i][j],Number.isInteger(m.inputs[i][j])?0:1)).join('，')+'；其他归母净影响 '+fmt(m.other[i],0)+' 亿元；归母利润 '+fmt(n,1)+' 亿元。</li>').join('');
+  body+='<section class="section audit"><h3>周期估值 · 一年回报门槛</h3><p>'+escapeHTML(m.anchorText)+'</p><ul>'+bridge+'</ul><p>基准关注区 '+fmt(v.lo,2)+'–'+fmt(v.hi,2)+' 元。基准回报与入场上限：'+v.returns.map(t=>fmt(t.rate*100,1)+'% → '+fmt(t.price,2)+' 元').join('；')+'。以上均不含股息与税费。</p><p>基准EPS不变，退出PE改为 '+m.stressMultiples.join('–')+' 倍，12.5%回报对应 '+stress+' 元。仅改变倍数，不是压力情景底价。</p><p>旧 '+fmt(m.previousEps,2)+' 元EPS × '+m.previousMultiple+' 倍PE的 '+m.previousZone.map(n=>fmt(n,2)).join('–')+' 元为历史区间。</p><p><a href="'+escapeHTML(m.report)+'" target="_blank" rel="noopener">查看三家公司完整估值推导 ↗</a></p></section>';
+ }
+ if(x.fullReview){const f=x.fullReview;body+='<section class="section audit"><h3>'+escapeHTML(x.model?.type==='sotp'?'平台公司财报专项复核':x.wusReview?'沪电股份财报与订单复核':x.metalsReview?'资源股财报与周期复核':f.report?'腾讯财报专项复核':'全池财报与宏观复核')+' · '+escapeHTML(f.date)+'</h3><p><b>披露口径：</b>'+escapeHTML(f.reportPeriod)+'</p><p>'+escapeHTML(f.facts)+'</p><p>'+escapeHTML(f.cash)+'</p><p><b>独立判断：</b>'+escapeHTML(f.judgment)+'</p><p><b>价格处理：</b>'+escapeHTML(f.priceDecision)+'</p><p><b>尚需证明：</b>'+escapeHTML(f.limitation)+'</p><p><a href="'+escapeHTML(f.source)+'" target="_blank" rel="noopener">财报/披露入口 ↗</a></p>'+(f.secondarySource?'<p><a href="'+escapeHTML(f.secondarySource)+'" target="_blank" rel="noopener">二手权重线索（未用于重估） ↗</a></p>':'')+'<a href="'+escapeHTML(f.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/FULL-REVIEW-2026-11-11.md')+'" target="_blank" rel="noopener">对应复核报告 ↗</a></section>';}
  body+=evidenceDetail(x);
  if(x.quarterReview){const q=x.quarterReview;body+='<section class="section audit"><h3>季度复核 · '+escapeHTML(q.date)+' · '+escapeHTML(q.status)+'</h3>'+Object.entries(q.fields).map(([k,v])=>'<p><b>'+escapeHTML(k)+'：</b>'+escapeHTML(v)+'</p>').join('')+(q.sources||[]).map(([label,url])=>'<p><a href="'+escapeHTML(url)+'" target="_blank" rel="noopener">'+escapeHTML(label)+'</a></p>').join('')+'<a href="'+escapeHTML(q.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/QUARTERLY-REVIEW-2026-10-30.md')+'" target="_blank" rel="noopener">完整季度报告 ↗</a></section>';}
  body+='<section class="section audit"><h3>执行限制与复核时点</h3><p>'+escapeHTML(executionText(x))+'</p><p>经营状态：'+escapeHTML(x.conditionStatus==='verified'?'已核验':'待核验')+'；模型复核日期 '+escapeHTML(x.modelReviewedAt)+'；下次最迟复核 '+escapeHTML(x.modelReviewDueAt)+'。投资持有期与模型复核期限分别管理。</p>'+(x.bankReconciliation?'<p>'+escapeHTML(bankBridgeText(x))+'</p>':'')+'</section>';
@@ -369,7 +377,7 @@ $('auditItems').innerHTML=research.auditReview.items.map(([name,note])=>'<li><b>
 $('expansionMethod').textContent=research.expansion.scope+' '+research.expansion.method+' '+research.expansion.boundary;
 $('reviewHeading').textContent=state.length+'项逐项审查 · 点击查看公式、证据与催化';
 $('tier').options[0].textContent='全部'+state.length+'项';$('tier').options[1].textContent=state.length+'项条件情景';
-for(const [id,code] of [['viewTencent','00700'],['viewAlibaba','09988'],['viewWus','002463']]){
+for(const [id,code] of [['viewTencent','00700'],['viewAlibaba','09988'],['viewWus','002463'],['viewZijin','601899'],['viewYunAl','000807'],['viewCMOC','603993']]){
  const button=$(id);
  if(button)button.onclick=()=>openDetail(state.find(x=>x.code===code));
 }

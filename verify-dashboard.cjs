@@ -10,3 +10,5 @@ require('./verify-tencent-review.cjs');
 require('./verify-platform-valuation.cjs');
 
 require('./verify-wus-valuation.cjs');
+
+require('./verify-metals-valuation.cjs');
