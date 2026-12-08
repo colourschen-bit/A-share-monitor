@@ -12,7 +12,7 @@ function loadResearch() {
   for (const file of files) {
     if (file === 'app.js') {
       const code = fs.readFileSync(path.join(root, file), 'utf8');
-      const end = code.indexOf("\n$('macro').innerHTML");
+      const end = code.indexOf("\nif($('rows')){");
       if (end < 0) throw Error('Dashboard UI boundary changed; review alert loader');
       vm.runInContext(code.slice(0, end), ctx, {filename: file, timeout: 5000});
     } else {

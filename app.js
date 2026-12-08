@@ -199,6 +199,7 @@ function renderCoreValidation(){
  }).join('');
 }
 function render(){
+ if(window.DASHBOARD_UI){window.DASHBOARD_UI.render();return;}
  const query=$('search').value.trim().toLowerCase(),filter=$('tier').value;
  const list=state.filter(x=>{
  const v=value(x),p=price(x);
@@ -346,7 +347,9 @@ function openDetail(x){
  } else body+='<section class="section"><h3>为何暂停价格结论</h3><p>'+escapeHTML(x.risk)+'</p><p>缺少重估输入时不使用旧终值自动生成买入/卖出标签。暂停定价不等于估值为零或建议清仓。</p></section>';
  body+='<div class="conditions section"><div class="card"><small>未来3–6月需要看到</small>'+escapeHTML(x.catalyst)+'</div><div class="card"><small>论点失效 / 风险</small>'+escapeHTML(x.risk)+'</div></div>';
  body+='<details class="section"><summary>旧版对照（失效归档，禁止直接交易）</summary><p class="small">'+escapeHTML(x.historical.model)+'</p><p>旧情景终值：'+x.historical.value.map(n=>fmt(n,2)).join(' / ')+'；当时没有完整计算链，因此不将差异解释为客观价值变化。</p><p class="small">旧资料（本轮未核验）：'+escapeHTML(x.historical.report)+'</p></details>';
- $('dBody').innerHTML=body;$('detail').showModal();
+ if(window.DASHBOARD_UI)window.DASHBOARD_UI.detail(x,body);
+ else $('dBody').innerHTML=body;
+ $('detail').showModal();
 }
 function refresh(){
  const button=$('refreshBtn');button.disabled=true;$('status').textContent='正在请求行情；估值参数不会自动更新…';
@@ -366,11 +369,12 @@ function refresh(){
  if(!Number.isFinite(n)||!a[30])return {...x,quoteOrigin:'返回不完整；历史报价'};
  ok++;return {...x,quote:{price:n,time:a[30],change:Number(a[32])},quoteOrigin:'本次行情响应（可能延迟）'};
  });
- $('status').textContent='行情返回 '+ok+'/'+state.length+'项 · 各自时间见表 · 模型审核 '+research.asOf;finish();
+ $('status').textContent='行情返回 '+ok+'/'+state.length+'项 · 各自时间见表'+(window.DASHBOARD_UI?'':' · 模型审核 '+research.asOf);finish();
  };
  script.onerror=()=>{if(finished)return;clearTimeout(timer);$('status').textContent='行情请求失败：保留标明日期的历史报价';finish();};
  document.body.appendChild(script);
 }
+if($('rows')){
 $('macro').innerHTML=research.macro.map(m=>'<article><h3>'+escapeHTML(m.title)+'</h3><p>'+escapeHTML(m.fact)+'</p><p>'+escapeHTML(m.inference)+'</p><a class="small" href="'+escapeHTML(m.url)+'" target="_blank" rel="noopener">证据来源 ↗</a></article>').join('');
 $('rows').onclick=e=>{const tr=e.target.closest('tr');if(tr)openDetail(state.find(x=>x.code===tr.dataset.code));};
 $('rows').onkeydown=e=>{if(e.key==='Enter'){const tr=e.target.closest('tr');if(tr)openDetail(state.find(x=>x.code===tr.dataset.code));}};
@@ -394,5 +398,6 @@ $('search').oninput=render;$('tier').onchange=render;
 $('scenarioBtn').onclick=()=>{scenario=(scenario+1)%3;$('scenarioBtn').textContent='对照情景：'+scenarioNames[scenario];render();};
 $('refreshBtn').onclick=refresh;
 render();refresh();
+}
 
 

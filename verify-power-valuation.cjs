@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {loadResearch,classify}=require('./scripts/alert-quotes.cjs');
 class Clock extends Date{constructor(...args){super(...(args.length?args:['2026-12-08T07:00:00Z']));}}
-const html=fs.readFileSync('index.html','utf8');
+const html=fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8');
 const nodes=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(([,id])=>[id,{value:'',innerHTML:'',textContent:'',options:[{},{},{}],showModal(){},remove(){}}]));
 nodes.tier.value='all';
 const ctx=vm.createContext({window:{},Date:Clock,Intl,console,setTimeout:()=>1,document:{getElementById:k=>nodes[k]??null,createElement:()=>({}),body:{appendChild(){}}}});
