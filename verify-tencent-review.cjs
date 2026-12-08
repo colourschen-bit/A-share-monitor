@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 class Clock extends Date{constructor(...a){super(...(a.length?a:['2026-11-18T11:00:00Z']));}}
-const html=fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8');
+const html=fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8').replace(/<script src="core-asset-review-[^"]+"><\/script>/g,'');
 const scripts=[...html.matchAll(/<script src="([^?]+)\?/g)].map(m=>m[1]).filter(f=>!f.startsWith('platform-valuation-')&&!f.startsWith('wus-valuation-')&&!f.startsWith('metals-valuation-')&&!f.startsWith('power-valuation-'));
 const nodes={};for(const [,id] of html.matchAll(/id="([^"]+)"/g))nodes[id]={value:'',innerHTML:'',textContent:'',options:[{},{},{}],showModal(){},close(){},remove(){}};
 nodes.tier.value='all';

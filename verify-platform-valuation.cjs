@@ -6,7 +6,7 @@ const {loadResearch, classify} = require('./scripts/alert-quotes.cjs');
 class ReviewClock extends Date {
   constructor(...args) { super(...(args.length ? args : ['2026-11-19T15:00:00Z'])); }
 }
-const html = fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8');
+const html = fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8').replace(/<script src="core-asset-review-[^"]+"><\/script>/g,'');
 const nodes = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(([,id]) => [id, {
   value:'', innerHTML:'', textContent:'', options:[{},{},{}], showModal(){}, close(){}, remove(){},
 }]));

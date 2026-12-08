@@ -2,7 +2,7 @@
 // Behavioural regressions from the 2026-10-30 independent consistency review.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 class ReviewClock extends Date{constructor(...args){super(...(args.length?args:['2026-11-01T05:00:00Z']));}static now(){return new ReviewClock().getTime();}}
-const html=fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8');
+const html=fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8').replace(/<script src="core-asset-review-[^"]+"><\/script>/g,'');
 // Preserve Nov 1 behavioural regressions as a historical baseline; current full stack is checked separately.
 const layers=Array.from(html.matchAll(/<script src="([^?]+)\?/g),m=>m[1]).filter(f=>!f.startsWith('full-review-')&&!f.startsWith('tencent-review-')&&!f.startsWith('platform-valuation-')&&!f.startsWith('wus-valuation-')&&!f.startsWith('metals-valuation-')&&!f.startsWith('power-valuation-'));
 const nodes={};for(const m of html.matchAll(/id="([^"]+)"/g))nodes[m[1]]={value:'',innerHTML:'',textContent:'',options:[{},{},{}],showModal(){},close(){},remove(){}};
