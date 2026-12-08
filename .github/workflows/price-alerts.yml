@@ -4,8 +4,9 @@ on:
     branches: [main]
     paths: ['scripts/alert-quotes.cjs', 'scripts/email-alerts.py', '.github/workflows/price-alerts.yml', '.github/price-alert-dispatch.json']
   schedule:
-    # UTC 06:05 = Beijing 14:05, Monday-Friday. GitHub may delay schedules.
+    # Beijing 14:05/14:20/14:35, plus staggered gap coverage and a post-close retry.
     - cron: '5,20,35 6 * * 1-5'
+    - cron: '47 7,8 * * 1-5'
   workflow_dispatch:
     inputs:
       mode:
@@ -24,20 +25,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - name: Check scheduled run window (Beijing time)
+        if: github.event_name == 'schedule'
+        id: schedule-window
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r weekday hhmm < <(TZ=Asia/Shanghai date '+%u %H%M')
+          if (( weekday <= 5 && 10#$hhmm >= 1405 && 10#$hhmm < 1800 )); then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'run=false' >> "$GITHUB_OUTPUT"
+            echo "::notice::Scheduled check skipped outside 14:05–18:00 Asia/Shanghai (weekday=$weekday time=$hhmm); no email or state changes."
+          fi
       - uses: actions/checkout@v4
+        if: github.event_name != 'schedule' || steps.schedule-window.outputs.run == 'true'
       - uses: actions/setup-node@v4
+        if: github.event_name != 'schedule' || steps.schedule-window.outputs.run == 'true'
         with:
           node-version: '22'
       - uses: actions/setup-python@v5
+        if: github.event_name != 'schedule' || steps.schedule-window.outputs.run == 'true'
         with:
           python-version: '3.12'
       - name: Restore previous signal observations
+        if: github.event_name != 'schedule' || steps.schedule-window.outputs.run == 'true'
         uses: actions/cache/restore@v4
         with:
           path: .alert-state
           key: price-alerts-v1-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: price-alerts-v1-${{ github.ref_name }}-
       - name: Check prices or send requested test
+        if: github.event_name != 'schedule' || steps.schedule-window.outputs.run == 'true'
         env:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -49,7 +68,7 @@ jobs:
             *) python scripts/email-alerts.py ;;
           esac
       - name: Save observations after successful check
-        if: always() && !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode == 'check')
+        if: always() && !cancelled() && (github.event_name != 'schedule' || steps.schedule-window.outputs.run == 'true') && (github.event_name != 'workflow_dispatch' || inputs.mode == 'check')
         uses: actions/cache/save@v4
         with:
           path: .alert-state
