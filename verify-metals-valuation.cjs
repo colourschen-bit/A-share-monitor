@@ -9,6 +9,7 @@ const ctx=vm.createContext({window:{},Date:Clock,Intl,console,setTimeout:()=>1,d
 const run=s=>vm.runInContext(s,ctx),plain=x=>JSON.parse(JSON.stringify(x)),round=x=>x.toFixed(2);
 let before;
 for(const [,file] of html.matchAll(/<script src="([^"?]+)(?:\?[^"<]*)?"><\/script>/g)){
+ if(file.startsWith('power-valuation-'))continue;
  if(file.startsWith('metals-valuation-'))before=plain(ctx.window.RESEARCH);
  vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
 }

@@ -12,3 +12,5 @@ require('./verify-platform-valuation.cjs');
 require('./verify-wus-valuation.cjs');
 
 require('./verify-metals-valuation.cjs');
+
+require('./verify-power-valuation.cjs');

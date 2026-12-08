@@ -18,7 +18,7 @@ const ctx = vm.createContext({
 const plain = value => JSON.parse(JSON.stringify(value));
 let previous;
 for (const [,file] of html.matchAll(/<script src="([^"?]+)(?:\?[^"<]*)?"><\/script>/g)) {
-  if (file.startsWith('wus-valuation-')||file.startsWith('metals-valuation-')) continue;
+  if (file.startsWith('wus-valuation-')||file.startsWith('metals-valuation-')||file.startsWith('power-valuation-')) continue;
   if (file.startsWith('platform-valuation-')) previous = plain(ctx.window.RESEARCH.assets);
   vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, {filename:file});
 }
