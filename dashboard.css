@@ -180,3 +180,21 @@ body:has(dialog[open]){overflow:hidden}
  .drawer-head,.drawer-body{padding-inline:15px}
 }
 @media(max-width:365px){.table-panel .band-cell .range{display:none}.drawer-prices strong{font-size:1.15rem}}
+
+.ema-panel{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.ema-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ema-head h3{font-size:.95rem}
+.ema-value{color:#c4ccff;font-size:1.15rem;white-space:nowrap}
+.ema-note,.ema-method,.ema-cursor{font-size:.75rem;color:var(--muted)}
+.ema-note{margin:.2rem 0 .65rem}
+.ema-method{margin-top:.45rem}
+.ema-ranges{display:flex;gap:5px;margin-bottom:.25rem}
+.ema-range{background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:.75rem;color:var(--muted);cursor:pointer}
+.ema-range[aria-pressed=true]{background:#272a38;border-color:#404766;color:#eff0ff}
+.ema-plot svg{width:100%;display:block;overflow:visible}
+.ema-line{stroke:#a9b6ff;fill:none;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.ema-zero,.ema-guide{stroke:#747c8e;stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.ema-guide{stroke:#a9b6ff;opacity:.6}
+.ema-dot{fill:#dee3ff;stroke:#12131e;stroke-width:1}
+.ema-label{fill:#b4b4c1;font-family:inherit;font-size:13px}
+.ema-cursor{display:inline-block;border-radius:5px;background:#1d1f2a;padding:3px 8px}
