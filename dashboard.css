@@ -198,3 +198,13 @@ body:has(dialog[open]){overflow:hidden}
 .ema-dot{fill:#dee3ff;stroke:#12131e;stroke-width:1}
 .ema-label{fill:#b4b4c1;font-family:inherit;font-size:13px}
 .ema-cursor{display:inline-block;border-radius:5px;background:#1d1f2a;padding:3px 8px}
+
+.ashare-indicators{border-top:1px solid var(--line);margin-top:13px;padding-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ashare-indicator{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+.ashare-indicator h4{font-size:.875rem}
+.ashare-indicator strong{display:block;margin:.12rem 0;color:var(--text);font-size:1.25rem}
+.ashare-indicator .ema-note{margin:.1rem 0 .35rem;line-height:1.45}
+.ashare-indicator svg{display:block;width:100%;height:48px;touch-action:pan-y}
+.ashare-indicator .ema-line{stroke:#b7bbc9}
+.ashare-indicator .ema-cursor{padding:2px 5px}
+@media(max-width:420px){.ashare-indicators{grid-template-columns:1fr}}

@@ -111,7 +111,8 @@
   }
   $('dBody').innerHTML='<div class="drawer-summary"><div class="drawer-prices"><div><span>报价 · '+h(m.date||'—')+'</span><strong>'+m.spot+' <small>'+m.unit+'</small></strong><span class="meta">'+h(x.quoteOrigin||'')+'</span></div><div><span>条件关注区'+(m.v&&modelIsDue(x)?' · 已到复核日':'')+'</span><strong>'+m.band+' <small>'+m.unit+'</small></strong>'+range(x,m)+'<span class="meta">'+labels[m.position]+'</span></div></div><div class="drawer-gate"><span class="badge '+m.exec[1]+'">'+m.exec[0]+'</span><p>'+h(executionText(x))+'</p></div><p><b>下一项核验</b>　'+h(x.catalyst)+'</p></div>'+
    [['估值推导与价格敏感性','valuation'],['财报、现金与研究证据','evidence'],['复核期限、成立与失效条件','risk'],['历史估值与对照','history']].filter(([,k])=>groups[k].length).map(([label,k])=>accordion(label,groups[k].join(''))).join('');
-  window.DASHBOARD_EMA20?.mount($('dBody').querySelector('.drawer-summary'),x);
+  const ema=window.DASHBOARD_EMA20?.mount($('dBody').querySelector('.drawer-summary'),x);
+  if(ema)window.DASHBOARD_ASHARE_INDICATORS?.mount(ema,x);
   $('dBody').scrollTop=0;
  }
  function showMethod(){

@@ -141,6 +141,7 @@
    });
   }
   load();
+  return panel;
  }
  if(typeof module==='object')module.exports={series,completedThrough};
  else window.DASHBOARD_EMA20={mount};
