@@ -33,7 +33,22 @@ for(const a of assets){
  assert.doesNotMatch(html,/undefined|NaN/,a.code);
  if(a.decModel)assert.match(html,/报价隐含的经营要求/);
 }
+let onClick;
+ctx.document.addEventListener=(type,fn)=>{if(type==='click')onClick=fn;};
+nodes.focusPanel.showModal=()=>{nodes.focusPanel.open=true;};
+nodes.focusPanel.close=()=>{nodes.focusPanel.open=false;};
 vm.runInContext(fs.readFileSync('dashboard.js','utf8'),ctx);
+assert.ok(!nodes.focusReview);
+assert.match(nodes.bento.innerHTML,/aria-controls="focusPanel">五家公司测算/);
+assert.equal(nodes.focusStocks.innerHTML,'');
+onClick({target:{closest:s=>s==='#openFocus'}});
+assert.equal(nodes.focusPanel.open,true);
+const drawerCodes=[...nodes.focusStocks.innerHTML.matchAll(/five-20261212.html#s(\d+)/g)].map(m=>m[1]);
+assert.deepEqual(drawerCodes,Array.from(r.focusCodes));
+assert.doesNotMatch(nodes.focusStocks.innerHTML,/undefined|NaN/);
+for(const code of drawerCodes)assert.ok(nodes.focusStocks.innerHTML.includes(expected[code][2].toFixed(2)));
+nodes.closeFocus.onclick();
+assert.equal(nodes.focusPanel.open,false);
 const rows=el=>(el.innerHTML.match(/<tr data-code/g)||[]).length;
 assert.equal(rows(nodes.coreList),14);
 assert.match(nodes.coreList.innerHTML,/601899/);

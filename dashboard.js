@@ -63,7 +63,7 @@
   $('bento').innerHTML=
    '<article class="tile"><div class="tile-label">核心标的进入关注区</div><div class="metric">'+(comparable.length?inZone.length:'—')+'<span> / '+core.length+'</span></div><div class="tile-note">'+(comparable.length?'同日可比 '+comparable.length+' 只 · 其中触区受限 '+touchedAndBlocked+' 只':'暂无可比较的同日报价 · 历史报价见列表')+'</div><div class="segments" aria-hidden="true">'+models.map(m=>'<i class="'+(m.valid&&m.date===m.today?m.position==='inside'?'in':'seen':'')+'"></i>').join('')+'</div></article>'+
    '<article class="tile"><div class="tile-label">核心标的执行受限</div><div class="metric">'+held+'<span> / '+core.length+'</span></div><div class="tile-note">暂不建仓、模型到期或证据待补</div><small class="tile-foot">价格触区不会解除限制</small></article>'+
-   '<article class="tile update"><div class="tile-label">最近研究更新 <time>'+last[0]+'</time></div><div class="update-title">'+h(last[1])+'</div><div class="tile-note">'+h(last[2])+'</div><button class="link update-link" type="button" data-view="research">查看研究记录 <span aria-hidden="true">›</span></button></article>';
+   '<article class="tile update"><div class="tile-label">最近研究更新 <time>'+last[0]+'</time></div><div class="update-title">'+h(last[1])+'</div><div class="tile-note">'+h(last[2])+'</div><div class="update-actions"><button class="link update-link" type="button" data-view="research">研究记录 <span aria-hidden="true">›</span></button><button id="openFocus" class="link update-link" type="button" aria-haspopup="dialog" aria-controls="focusPanel">五家公司测算 <span aria-hidden="true">›</span></button></div></article>';
  }
  function peer(){
   return '<details class="fold"><summary>行业对照 · 平高电气 600312 · 待估值</summary><div class="fold-content">三季度扣非同比增 31.55%，前三季经营现金流为负 4.17 亿元。与思源、华明、南瑞比较交付毛利和回款。未计入 61 项定价池及提醒。<p><a href="https://static.cninfo.com.cn/finalpage/2026-10-22/1225614399.PDF" target="_blank" rel="noopener">三季报 ↗</a></p></div></details>';
@@ -77,10 +77,6 @@
  }
  function render(){
   const core=state.filter(x=>x.portfolio.included);summary(core);
-  $('focusReview').innerHTML='<div class="focus-head"><b>五家公司 · 研究顺序</b><a href="five-20261212.html" target="_blank" rel="noopener">情景测算 ↗</a></div><div class="focus-grid">'+research.focusCodes.map((code,i)=>{
-   const x=byCode(code),v=value(x),m=x.decModel;
-   return '<div><small>0'+(i+1)+' · '+h(x.portfolio.grade)+'</small>'+codeButton(x)+'<span>基准退出价 '+fmt(v.cases[1],2)+'</span><span>降倍数上限 '+fmt(m.low*x.model.inputs[1]/1.125,2)+'</span></div>';
-  }).join('')+'</div><small>单位为元。降倍数上限按盈利不变、退出 PE 下调和一年回报 12.5% 测算，经营条件另核。</small>';
   const query=$('search').value.trim().toLowerCase(),active=nav();
   for(const id of panels)$(id).hidden=!!query||id!==active;
   $('searchView').hidden=!query;
@@ -108,6 +104,26 @@
    accordion('候选规则与复核范围','<p>'+h(research.excludedReview.method+' '+research.excludedReview.groups+' '+research.excludedReview.scope)+'</p><h3>历史扩池与早期复核</h3><p>'+h(research.expansion.scope+' '+research.expansion.method+' '+research.expansion.boundary)+'</p><ul>'+research.auditReview.items.map(([name,note])=>'<li><b>'+h(name)+'</b>：'+h(note)+'</li>').join('')+'</ul>')+
    accordion('口径与组合规则',method(),'method-fold');
  }
+ const panel=$('focusPanel');
+ function showFocus(){
+  $('focusStocks').innerHTML=research.focusCodes.map((code,i)=>{
+   const x=byCode(code),v=value(x),m=x.decModel;
+   return '<li><div class="focus-name"><span>'+String(i+1).padStart(2,'0')+'</span>'+codeButton(x)+'<small>'+h(x.portfolio.grade)+'</small></div>'+
+    '<p>'+h(x.reviewDec.note)+'</p><div class="focus-values"><span>基准退出价 <b>'+fmt(v.cases[1],2)+'</b></span>'+
+    '<span>降倍数上限 <b>'+fmt(m.low*x.model.inputs[1]/1.125,2)+'</b></span>'+
+    '<a href="five-20261212.html#s'+h(code)+'" target="_blank" rel="noopener" aria-label="'+h(x.name)+'情景测算">测算 ↗</a></div></li>';
+  }).join('');
+  panel.showModal();
+  $('focusBody').scrollTop=0;
+ }
+ $('closeFocus').onclick=()=>panel.close();
+ panel.addEventListener('click',e=>{
+  if(e.target!==panel)return;
+  const rect=panel.getBoundingClientRect();
+  if(e.clientX<rect.left||e.clientY<rect.top)panel.close();
+ });
+ // A quote refresh can replace the original trigger while this dialog is open.
+ panel.addEventListener('close',()=>$('openFocus')?.focus({preventScroll:true}));
  const drawer=$('detail');
  let lastFocus;
  function detail(x,raw){
@@ -130,6 +146,7 @@
   $('dCode').textContent='PORTFOLIO RULES';$('dName').textContent='口径与组合规则';$('dBody').innerHTML=method();$('dBody').scrollTop=0;drawer.showModal();
  }
  document.addEventListener('click',e=>{
+  if(e.target.closest('#openFocus')){showFocus();return;}
   const tab=e.target.closest('[data-view]'), home=e.target.closest('.brand'), asset=e.target.closest('[data-asset]');
   if(tab||home){
    e.preventDefault();$('search').value='';const dest=tab?.dataset.view||'overview';
@@ -141,7 +158,7 @@
   const methodButton=e.target.closest('[data-open-method]');
   if(methodButton){lastFocus=methodButton;showMethod();}
  });
- drawer.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null;});
+ drawer.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;});
  drawer.addEventListener('click',e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close();});
  $('closeBtn').onclick=()=>drawer.close();
  $('search').oninput=render;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
 <title>David 资产研究 · 投资看板</title>
-<link rel="stylesheet" href="dashboard.css?v=4">
+<link rel="stylesheet" href="dashboard.css?v=5">
 </head>
 <body>
 <a class="skip" href="#dashboardMain">跳到主要内容</a>
@@ -28,7 +28,6 @@
  <section id="overview" aria-labelledby="overviewTitle">
   <div class="page-head"><div><div class="eyebrow">PORTFOLIO OVERVIEW</div><h1 id="overviewTitle">投资看板</h1><p>先看价格到了哪里，再看条件是否成立。</p></div><span id="scopeTag" class="tag"></span></div>
   <div class="bento" id="bento" aria-label="核心组合指标"></div>
-  <div id="focusReview" class="focus-review"></div>
   <div class="section-head"><div><h2>核心组合 <span id="coreCount" class="count"></span></h2><p id="allocation"></p></div><button type="button" class="quiet" data-open-method>组合规则</button></div>
   <div id="coreList"></div>
  </section>
@@ -46,6 +45,18 @@
  </section>
  <footer class="footer"><span>David 资产研究</span><button type="button" class="link" data-open-method>口径与组合规则</button><span>报价可能延迟 · 关注区与执行状态分别判断</span></footer>
 </main>
+<dialog id="focusPanel" aria-labelledby="focusTitle">
+ <div class="drawer-head">
+  <div><div class="eyebrow">2026.12.12　/　专题研究</div><h2 id="focusTitle">五家公司 · 研究顺序</h2></div>
+  <button id="closeFocus" type="button" class="close" aria-label="关闭研究抽屉" autofocus>×</button>
+ </div>
+ <div class="drawer-body" id="focusBody">
+  <p>按研究优先级排列，价格单位为元。点击公司名查看详情。</p>
+  <ol id="focusStocks"></ol>
+  <a class="focus-all" href="five-20261212.html" target="_blank" rel="noopener">打开完整情景测算 ↗</a>
+  <p>降倍数上限按基准盈利不变、退出 PE 下调和一年回报 12.5% 测算。经营条件需单独核验。</p>
+ </div>
+</dialog>
 <dialog id="detail" aria-labelledby="dName"><div class="drawer-head"><div><div class="eyebrow" id="dCode"></div><h2 id="dName"></h2></div><button class="close" id="closeBtn" aria-label="关闭资产详情" autofocus>×</button></div><div class="drawer-body" id="dBody"></div></dialog>
 <script src="review-data.js?v=20261030-2"></script>
 <script src="research-audit.js?v=20261030-2"></script>
@@ -71,6 +82,6 @@
 <script src="app.js?v=20261212-1"></script>
 <script defer src="ema20-chart.js?v=2"></script>
 <script defer src="ashare-indicators.js?v=1"></script>
-<script defer src="dashboard.js?v=5"></script>
+<script defer src="dashboard.js?v=6"></script>
 </body>
 </html>
