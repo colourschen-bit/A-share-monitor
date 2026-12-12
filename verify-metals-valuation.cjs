@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const {loadResearch,classify}=require('./scripts/alert-quotes.cjs');
+const {classify}=require('./scripts/alert-quotes.cjs');
 class Clock extends Date{constructor(...args){super(...(args.length?args:['2026-12-07T07:00:00Z']));}}
 const html=fs.readFileSync('verify-fixtures/legacy-markup.html','utf8') + fs.readFileSync('index.html','utf8').replace(/<script src="core-asset-review-[^"]+"><\/script>/g,'');
 const nodes=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(([,id])=>[id,{value:'',innerHTML:'',textContent:'',options:[{},{},{}],showModal(){},remove(){}}]));
@@ -22,7 +22,8 @@ const expected={
 const {assets:beforeAssets,...beforeGlobal}=before,{assets:afterAssets,...afterGlobal}=after;
 assert.deepEqual(afterGlobal,beforeGlobal);
 assert.deepEqual(afterAssets.filter(a=>!expected[a.code]),beforeAssets.filter(a=>!expected[a.code]));
-const alerts=loadResearch();
+// Replay alerts on the same December 7 snapshot as the historical UI.
+const alerts=ctx; alerts.assets=ctx.window.RESEARCH.assets;
 for(const [code,e] of Object.entries(expected)){
  const a=afterAssets.find(x=>x.code===code),old=beforeAssets.find(x=>x.code===code);
  assert.deepEqual(a.portfolio,old.portfolio);

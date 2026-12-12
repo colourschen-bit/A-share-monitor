@@ -1,8 +1,10 @@
+[2026-12-12 全池调整与五家重估](REVIEW-2026-12-12.md)　[情景测算](https://colourschen-bit.github.io/A-share-monitor/five-20261212.html)
+
 [2026-12-08 中国移动、招商银行、华明装备与美的集团复核](CORE-ASSET-REVIEW-2026-12-08.md)：更新收盘快照与核验条件，保留当前估值区间。
 
 # 投资看板
 
-总览展示核心组合、价格相对区间与执行限制；候选池保留原 B/C/D 顺位；研究记录保留报告、宏观依据和方法。点击资产打开详情；可跨组合搜索代码。历史报价不会计入当日触区数量。港股列表以港元展示。
+总览展示核心组合、价格相对区间与执行限制；候选池按优先候补、事件、主题和归档分组；研究记录保留报告、宏观依据和方法。点击资产打开详情；可跨组合搜索代码。历史报价不会计入当日触区数量。港股列表以港元展示。
 
 前端入口为 `index.html`，界面逻辑与样式位于 `dashboard.js` 与 `dashboard.css`。本地预览可在仓库根目录运行 `python3 -m http.server 8000` 后打开 http://localhost:8000 。估值与提醒功能验证：`node verify-dashboard.cjs` 和 `node scripts/test-email-alerts.cjs`。
 

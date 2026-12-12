@@ -2,8 +2,9 @@
 (() => {
  const $=id=>document.getElementById(id), h=escapeHTML;
  const panels=['overview','watchlist','research'];
- const groupNames={B:'优先观察',C:'等待证据',D:'低优先观察'};
+ const groupNames={B:'优先候补',C:'事件观察',T:'主题观察',D:'归档'};
  const logs=[
+  ['2026-12-12','全池复核与五家公司估值','紫金进入核心，南瑞、吉比特转候补。安井留在候补，云铝下调优先级。','REVIEW-2026-12-12.md',research.focusCodes],
   ['2026-12-08','移动、招行、华明、美的','补齐分红、回购和经营证据，现行关注区间不变。','CORE-ASSET-REVIEW-2026-12-08.md',['600941','600036','002270','000333']],
   ['2026-12-08','思源电气、东方电气','重算一年回报门槛，继续核交付与现金。','POWER-VALUATION-2026-12-08.md',['002028','600875']],
   ['2026-12-07','紫金矿业、云铝股份、洛阳钼业','将商品情景与估值倍数敏感性分列。','METALS-VALUATION-2026-12-07.md',['601899','000807','603993']],
@@ -40,12 +41,12 @@
  function row(x,showReason){
   const m=marketView(x),r=x.rankReview,q=x.quote;
   const change=Number.isFinite(q?.change)&&q.change!==0?'<span class="change '+(q.change>0?'up':'down')+'">'+(q.change>0?'+':'')+fmt(q.change,2)+'%</span>':'';
-  const reason=showReason&&r?r.reason:x.catalyst;
-  return '<tr data-code="'+h(x.code)+'"><th scope="row"><div class="asset-id"><span class="rank">'+(showReason&&r?'#'+r.candidateRank:'#'+x.portfolio.rank)+'</span>'+codeButton(x)+'</div><div class="asset-sub">'+h(x.code)+' · '+h(x.portfolio.included?x.portfolio.weight+'% 目标配置':r?.group?'候选 '+r.group:x.kind)+'</div></th>'+
+  const reason=x.reviewDec.note;
+  return '<tr data-code="'+h(x.code)+'"><th scope="row"><div class="asset-id"><span class="rank">'+(r?r.group+r.groupRank:'#'+x.portfolio.rank)+'</span>'+codeButton(x)+'</div><div class="asset-sub">'+h(x.code)+' · '+h(x.portfolio.included?(x.portfolio.weight?x.portfolio.weight+'% 目标配置':'权重待定'):x.portfolio.grade)+'</div></th>'+
    '<td class="quote-cell"><span class="mobile-caption">报价</span><strong>'+m.spot+'</strong> <span class="unit">'+m.unit+'</span>'+change+'<span class="subline">'+h(m.date?quoteTime(q)+(m.date!==m.today?' · 历史':''):'暂无报价')+'</span></td>'+
    '<td class="band-cell"><span class="mobile-caption">条件关注区</span><strong>'+m.band+'</strong> <span class="unit">'+(m.v?m.unit:'')+'</span>'+range(x,m)+'<span class="subline">'+labels[m.position]+(m.v&&modelIsDue(x)?' · 旧区间':'')+'</span></td>'+
    '<td class="status-cell"><span class="badge '+m.exec[1]+'">'+m.exec[0]+'</span></td>'+
-   '<td class="reason-cell"><span class="reason" title="'+h(reason)+'">'+h(reason)+'</span>'+(showReason&&r?'<small class="subline">重新评估：'+h(x.catalyst)+'</small>':'')+'</td></tr>';
+   '<td class="reason-cell"><span class="reason" title="'+h(reason)+'">'+h(reason)+'</span>'+(showReason&&r&&r.group!=='D'?'<small class="subline">重新评估：'+h(x.catalyst)+'</small>':'')+'</td></tr>';
  }
  const table=(xs,watch=false)=>xs.length?'<div class="table-panel"><table><thead><tr><th>标的</th><th>最新报价</th><th>条件关注区</th><th>执行状态</th><th>'+(watch?'候选理由与重新评估':'下一项核验')+'</th></tr></thead><tbody>'+xs.map(x=>row(x,watch)).join('')+'</tbody></table></div>':'<div class="empty">没有符合条件的标的。</div>';
  function summary(core){
@@ -58,21 +59,28 @@
   $('quoteDateLabel').textContent=date?'最近报价 '+date:'暂无有效报价';
   $('scopeTag').textContent=state.length+' 项研究资产';
   $('coreCount').textContent=core.length+' 只';
-  $('allocation').textContent='零持仓理想组合 · 股票目标 '+research.portfolio.equity+'% · 现金底线 '+research.portfolio.cash+'%';
+  $('allocation').textContent='已设目标权重 '+research.portfolio.allocated+'% · 待分配 '+research.portfolio.reserve+'% · 现金底线 '+research.portfolio.cash+'%';
   $('bento').innerHTML=
    '<article class="tile"><div class="tile-label">核心标的进入关注区</div><div class="metric">'+(comparable.length?inZone.length:'—')+'<span> / '+core.length+'</span></div><div class="tile-note">'+(comparable.length?'同日可比 '+comparable.length+' 只 · 其中触区受限 '+touchedAndBlocked+' 只':'暂无可比较的同日报价 · 历史报价见列表')+'</div><div class="segments" aria-hidden="true">'+models.map(m=>'<i class="'+(m.valid&&m.date===m.today?m.position==='inside'?'in':'seen':'')+'"></i>').join('')+'</div></article>'+
    '<article class="tile"><div class="tile-label">核心标的执行受限</div><div class="metric">'+held+'<span> / '+core.length+'</span></div><div class="tile-note">暂不建仓、模型到期或证据待补</div><small class="tile-foot">价格触区不会解除限制</small></article>'+
    '<article class="tile update"><div class="tile-label">最近研究更新 <time>'+last[0]+'</time></div><div class="update-title">'+h(last[1])+'</div><div class="tile-note">'+h(last[2])+'</div><button class="link update-link" type="button" data-view="research">查看研究记录 <span aria-hidden="true">›</span></button></article>';
  }
+ function peer(){
+  return '<details class="fold"><summary>行业对照 · 平高电气 600312 · 待估值</summary><div class="fold-content">三季度扣非同比增 31.55%，前三季经营现金流为负 4.17 亿元。与思源、华明、南瑞比较交付毛利和回款。未计入 61 项定价池及提醒。<p><a href="https://static.cninfo.com.cn/finalpage/2026-10-22/1225614399.PDF" target="_blank" rel="noopener">三季报 ↗</a></p></div></details>';
+ }
  function candidateList(){
   const candidates=state.filter(x=>!x.portfolio.included),group=$('candidateGroup').value;
-  $('candidateList').innerHTML=Object.entries(groupNames).filter(([g])=>group==='all'||group===g).map(([g,label])=>{
+  $('candidateList').innerHTML=((group==='all'||group==='B')?peer():'')+Object.entries(groupNames).filter(([g])=>group==='all'?g!=='D':group===g).map(([g,label])=>{
    const xs=candidates.filter(x=>x.rankReview?.group===g);
    return '<section class="candidate-group"><div class="section-head"><h2>'+g+' 组 <span class="group-label">'+label+'</span></h2><span class="count">'+xs.length+' 只</span></div>'+table(xs,true)+'</section>';
   }).join('');
  }
  function render(){
   const core=state.filter(x=>x.portfolio.included);summary(core);
+  $('focusReview').innerHTML='<div class="focus-head"><b>五家公司 · 研究顺序</b><a href="five-20261212.html" target="_blank" rel="noopener">情景测算 ↗</a></div><div class="focus-grid">'+research.focusCodes.map((code,i)=>{
+   const x=byCode(code),v=value(x),m=x.decModel;
+   return '<div><small>0'+(i+1)+' · '+h(x.portfolio.grade)+'</small>'+codeButton(x)+'<span>基准退出价 '+fmt(v.cases[1],2)+'</span><span>降倍数上限 '+fmt(m.low*x.model.inputs[1]/1.125,2)+'</span></div>';
+  }).join('')+'</div><small>单位为元。降倍数上限按盈利不变、退出 PE 下调和一年回报 12.5% 测算，经营条件另核。</small>';
   const query=$('search').value.trim().toLowerCase(),active=nav();
   for(const id of panels)$(id).hidden=!!query||id!==active;
   $('searchView').hidden=!query;
@@ -80,21 +88,24 @@
   if(query){
    const xs=state.filter(x=>[x.name,x.code,x.key].some(s=>String(s).toLowerCase().includes(query)));
    $('searchCount').textContent='全部 '+state.length+' 项中找到 '+xs.length+' 项';
-   $('searchList').innerHTML=table(xs);
+   const hasPeer=['平高电气','600312','sh600312'].some(k=>k.includes(query));
+   $('searchList').innerHTML=(hasPeer?peer():'')+(xs.length||!hasPeer?table(xs):'');
+   if(hasPeer)$('searchCount').textContent+=' · 另有 1 项行业对照';
   }else if(active==='overview')$('coreList').innerHTML=table(core);
   else if(active==='watchlist')candidateList();
  }
  function accordion(name,content,classes=''){return '<details class="fold '+classes+'"><summary>'+h(name)+'</summary><div class="fold-content">'+content+'</div></details>';}
  function method(){
   const p=research.portfolio, buckets={};
-  for(const x of state.filter(x=>x.portfolio.included))buckets[x.portfolio.bucket]=(buckets[x.portfolio.bucket]||0)+x.portfolio.weight;
-  return '<p>'+h([p.method,p.caveat,p.execution,p.changes].join(' '))+'</p><p>盈利驱动分布（不是实测相关系数）：'+h(Object.entries(buckets).map(([k,v])=>k+' '+v+'%').join(' · '))+'</p><p>报价可能延迟。历史报价不计入同日触区指标。港股列表采用港元；历史与模型汇率按对应报告口径。情景回报只对存在明确目标日的标的计算，不含税费；腾讯及阿里按各自模型计入假设股息。ETF历史成分权重及限制见个股研究。</p><p>'+report('FULL-REVIEW-2026-11-11.md','全池复核口径')+' · <a href="archive/2026-09-v2.html" target="_blank" rel="noopener">旧版归档（已停用）</a></p>';
+  for(const x of state.filter(x=>x.portfolio.included&&x.portfolio.weight))buckets[x.portfolio.bucket]=(buckets[x.portfolio.bucket]||0)+x.portfolio.weight;
+  return '<p>'+h([p.method,p.caveat,p.execution,p.changes].join(' '))+'</p><p>盈利驱动分布（不是实测相关系数）：'+h(Object.entries(buckets).map(([k,v])=>k+' '+v+'%').join(' · '))+'</p><p>报价可能延迟。历史报价不计入同日触区指标。港股列表采用港元；历史与模型汇率按对应报告口径。情景回报只对存在明确目标日的标的计算，不含税费；腾讯及阿里按各自模型计入假设股息。ETF历史成分权重及限制见个股研究。</p><p>'+report('REVIEW-2026-12-12.md','最新分组与五家重估')+' · '+report('FULL-REVIEW-2026-11-11.md','11月历史口径')+' · <a href="archive/2026-09-v2.html" target="_blank" rel="noopener">旧版归档（已停用）</a></p>';
  }
  function researchLog(){
-  const macro=research.macro.map(m=>'<article><h3>'+h(m.title)+'</h3><p>'+h(m.fact)+'</p><p>'+h(m.inference)+'</p><a href="'+h(m.url)+'" target="_blank" rel="noopener">证据来源</a></article>').join('');
+  const macro=items=>items.map(m=>'<article><h3>'+h(m.title)+'</h3><p>'+h(m.fact)+'</p><p>'+h(m.inference)+'</p><a href="'+h(m.url)+'" target="_blank" rel="noopener">证据来源</a></article>').join('');
   $('researchContent').innerHTML='<div class="journal">'+logs.map(([date,name,summary,file,codes])=>'<article class="journal-row"><time>'+date+'</time><div><h2>'+name+'</h2><p>'+summary+'</p><div class="journal-assets">'+codes.map(c=>byCode(c)).filter(Boolean).map(x=>codeButton(x)).join('')+'</div></div>'+report(file)+'</article>').join('')+'</div>'+
-   accordion('宏观依据 · 2026-11-11','<div class="macro-grid">'+macro+'</div>')+
-   accordion('候选规则与复核范围','<p>'+h(research.excludedReview.method+' '+research.excludedReview.groups+' '+research.excludedReview.scope)+'</p><p>'+h(research.expansion.scope+' '+research.expansion.method+' '+research.expansion.boundary)+'</p><ul>'+research.auditReview.items.map(([name,note])=>'<li><b>'+h(name)+'</b>：'+h(note)+'</li>').join('')+'</ul>')+
+   accordion('宏观依据 · 2026-12-12','<div class="macro-grid">'+macro(research.decMacro)+'</div>')+
+   accordion('历史宏观依据 · 2026-11-11','<div class="macro-grid">'+macro(research.macro)+'</div>')+
+   accordion('候选规则与复核范围','<p>'+h(research.excludedReview.method+' '+research.excludedReview.groups+' '+research.excludedReview.scope)+'</p><h3>历史扩池与早期复核</h3><p>'+h(research.expansion.scope+' '+research.expansion.method+' '+research.expansion.boundary)+'</p><ul>'+research.auditReview.items.map(([name,note])=>'<li><b>'+h(name)+'</b>：'+h(note)+'</li>').join('')+'</ul>')+
    accordion('口径与组合规则',method(),'method-fold');
  }
  const drawer=$('detail');
@@ -109,8 +120,8 @@
     /估值|情景|回报|关注区|穿透|定价/.test(label)||el.tagName==='P'?'valuation':'evidence';
    groups[k].push(el.outerHTML);
   }
-  $('dBody').innerHTML='<div class="drawer-summary"><div class="drawer-prices"><div><span>报价 · '+h(m.date||'—')+'</span><strong>'+m.spot+' <small>'+m.unit+'</small></strong><span class="meta">'+h(x.quoteOrigin||'')+'</span></div><div><span>条件关注区'+(m.v&&modelIsDue(x)?' · 已到复核日':'')+'</span><strong>'+m.band+' <small>'+m.unit+'</small></strong>'+range(x,m)+'<span class="meta">'+labels[m.position]+'</span></div></div><div class="drawer-gate"><span class="badge '+m.exec[1]+'">'+m.exec[0]+'</span><p>'+h(executionText(x))+'</p></div><p><b>下一项核验</b>　'+h(x.catalyst)+'</p></div>'+
-   [['估值推导与价格敏感性','valuation'],['财报、现金与研究证据','evidence'],['复核期限、成立与失效条件','risk'],['历史估值与对照','history']].filter(([,k])=>groups[k].length).map(([label,k])=>accordion(label,groups[k].join(''))).join('');
+  $('dBody').innerHTML='<div class="drawer-summary"><div class="drawer-prices"><div><span>报价 · '+h(m.date||'—')+'</span><strong>'+m.spot+' <small>'+m.unit+'</small></strong><span class="meta">'+h(x.quoteOrigin||'')+(x.reviewDec.quoteSource&&m.date==='2026-12-11'?' · <a target="_blank" rel="noopener" href="'+h(x.reviewDec.quoteSource)+'">收盘依据</a>':'')+'</span></div><div><span>条件关注区'+(m.v&&modelIsDue(x)?' · 已到复核日':'')+'</span><strong>'+m.band+' <small>'+m.unit+'</small></strong>'+range(x,m)+'<span class="meta">'+labels[m.position]+'</span></div></div><div class="drawer-gate"><span class="badge '+m.exec[1]+'">'+m.exec[0]+'</span><p>'+h(executionText(x))+'</p></div><p><b>'+h(x.portfolio.grade)+' · 原全池 #'+x.reviewDec.previousRank+'</b>　'+h(x.reviewDec.note)+'</p><p><b>下一项核验</b>　'+h(x.catalyst)+'</p></div>'+
+   [['估值推导与价格敏感性','valuation'],['财报、现金与研究证据','evidence'],['复核期限、成立与失效条件','risk'],['历史估值与对照','history']].filter(([,k])=>groups[k].length).map(([label,k])=>(x.decModel&&k==='valuation'?accordion(label,groups[k].join('')).replace('<details ','<details open '):accordion(label,groups[k].join('')))).join('');
   const ema=window.DASHBOARD_EMA20?.mount($('dBody').querySelector('.drawer-summary'),x);
   if(ema)window.DASHBOARD_ASHARE_INDICATORS?.mount(ema,x);
   $('dBody').scrollTop=0;

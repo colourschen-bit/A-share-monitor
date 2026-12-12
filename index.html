@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
 <title>David 资产研究 · 投资看板</title>
-<link rel="stylesheet" href="dashboard.css?v=3">
+<link rel="stylesheet" href="dashboard.css?v=4">
 </head>
 <body>
 <a class="skip" href="#dashboardMain">跳到主要内容</a>
@@ -28,11 +28,12 @@
  <section id="overview" aria-labelledby="overviewTitle">
   <div class="page-head"><div><div class="eyebrow">PORTFOLIO OVERVIEW</div><h1 id="overviewTitle">投资看板</h1><p>先看价格到了哪里，再看条件是否成立。</p></div><span id="scopeTag" class="tag"></span></div>
   <div class="bento" id="bento" aria-label="核心组合指标"></div>
+  <div id="focusReview" class="focus-review"></div>
   <div class="section-head"><div><h2>核心组合 <span id="coreCount" class="count"></span></h2><p id="allocation"></p></div><button type="button" class="quiet" data-open-method>组合规则</button></div>
   <div id="coreList"></div>
  </section>
  <section id="watchlist" hidden aria-labelledby="watchTitle">
-  <div class="page-head"><div><div class="eyebrow">WATCHLIST</div><h1 id="watchTitle">候选池</h1><p>按研究优先级分组，查看重新评估的条件。</p></div><label class="filter-label">证据分组 <select id="candidateGroup"><option value="all">全部分组</option><option value="B">B 组</option><option value="C">C 组</option><option value="D">D 组</option></select></label></div>
+  <div class="page-head"><div><div class="eyebrow">WATCHLIST</div><h1 id="watchTitle">候选池</h1><p>归档 11 项可通过分组或搜索查看，风险提醒保留。</p></div><label class="filter-label">证据分组 <select id="candidateGroup"><option value="all">日常跟踪</option><option value="B">B 优先候补</option><option value="C">C 事件观察</option><option value="T">T 主题观察</option><option value="D">D 归档</option></select></label></div>
   <div id="candidateList"></div>
  </section>
  <section id="research" hidden aria-labelledby="researchTitle">
@@ -66,9 +67,10 @@
 <script src="metals-valuation-2026-12-07.js?v=20261207-2"></script>
 <script src="power-valuation-2026-12-08.js?v=20261208-1"></script>
 <script src="core-asset-review-2026-12-08.js?v=1"></script>
-<script src="app.js?v=20261208-3"></script>
+<script src="core-asset-review-2026-12-12.js?v=1"></script>
+<script src="app.js?v=20261212-1"></script>
 <script defer src="ema20-chart.js?v=2"></script>
 <script defer src="ashare-indicators.js?v=1"></script>
-<script defer src="dashboard.js?v=4"></script>
+<script defer src="dashboard.js?v=5"></script>
 </body>
 </html>

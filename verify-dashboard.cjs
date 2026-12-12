@@ -14,3 +14,4 @@ require('./verify-wus-valuation.cjs');
 require('./verify-metals-valuation.cjs');
 
 require('./verify-power-valuation.cjs');
+require('./verify-december.cjs');
