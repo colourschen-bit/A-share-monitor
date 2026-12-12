@@ -1,3 +1,5 @@
+[2026-12-12 新增中际旭创、盛弘股份、兆易创新与工业富联](FOUR-2026-12-12.md)　[打开投资看板](https://colourschen-bit.github.io/A-share-monitor/)
+
 [2026-12-12 全池调整与五家重估](REVIEW-2026-12-12.md)　[情景测算](https://colourschen-bit.github.io/A-share-monitor/five-20261212.html)
 
 [2026-12-08 中国移动、招商银行、华明装备与美的集团复核](CORE-ASSET-REVIEW-2026-12-08.md)：更新收盘快照与核验条件，保留当前估值区间。

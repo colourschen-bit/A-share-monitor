@@ -41,7 +41,7 @@ function value(x){
  if(m.annualReturnRates){
   const returns=m.annualReturnRates.map(rate=>({rate,price:v[1]/(1+rate)}));
   const [ten,upper,lower]=returns;
-  return {cases:v,terminalValue:v[1],ev:ten.price,pv:ten.price,lo:lower.price,hi:upper.price,returns,targetDate:m.targetDate,valuationDate:m.valuationDate};
+  return {cases:v,terminalValue:v[1],ev:ten.price,pv:ten.price,lo:m.reviewBuyZone?.[0]??lower.price,hi:m.reviewBuyZone?.[1]??upper.price,returns,targetDate:m.targetDate,valuationDate:m.valuationDate};
  }
  const pv=m.reviewBuyZone?m.reviewValueToday:m.type==='lookthrough'?v[1]:v[1]/Math.pow(1.12,m.discountYears??.5);
  const zone=m.reviewBuyZone|| (m.type==='lookthrough'?m.buyZone:[pv*(1-m.margin[0]),pv*(1-m.margin[1])]);
@@ -140,6 +140,7 @@ function signal(x){
 function progress(x){return x.audit?.stage||(x.model?'已有草案，待完善依据':'资料待补，模型未完成');}
 function fulfillment(x){if(x.gate==='failed')return '论点失效';if(x.executionHold)return executionText(x);return x.gate==='verified'&&x.conditionStatus==='verified'?'成立条件已核验':'催化待观察';}
 function formula(x,i){
+ if(x.entryReview?.stake)return '主营 EPS '+fmt(x.model.inputs[i],2)+' 元 × '+x.model.multiples[i]+' 倍 + 每股股权折价值 '+fmt(x.model.extra[i],2)+' 元';
  const m=x.model;if(!m)return '未建立可追溯的当前模型';
  if(m.type==='lookthrough'){
   if(i===0)return 'ETF核心区下沿 '+fmt(m.buyZone[0],3)+' × 85% 压力折价';
@@ -304,6 +305,14 @@ function openDetail(x){
   if(b)body+='<p><b>除息后静态参考：</b>'+b.exZone.map(n=>fmt(n,2)).join('–')+' 元（普通股BPS '+fmt(b.exBook,3)+' 元）。只扣股息且不计四季度净资产变化；预计发放时间不等于除权日，以实施公告为准。当前含权区间不变。</p>';
   body+='<p><b>下一步：</b>'+escapeHTML(c.next)+'</p><p><a href="'+escapeHTML(c.report)+'" target="_blank" rel="noopener">完整复核报告 ↗</a> · '+c.sources.map(([name,url])=>'<a href="'+escapeHTML(url)+'" target="_blank" rel="noopener">'+escapeHTML(name)+'</a>').join(' · ')+'</p></section>';
  }
+ if(x.entryReview){
+  const {shares,cap,stake}=x.entryReview;
+  const need=p===null?null:(p*1.125-x.model.extra[1])*shares/x.model.multiples[1];
+  body+='<section class="section audit"><h3>条件关注区与一年回报</h3><p>重点复核 '+fmt(v.lo,2)+'–'+fmt(v.hi,2)+' 元。区间已额外考虑盈利误差与下行情景，行情提醒按此区间判断。</p>'+
+   '<p>基准退出价对应的入场上限　'+v.returns.map(t=>fmt(t.rate*100,1)+'% → '+fmt(t.price,2)+' 元').join(' · ')+'。不含股息及税费。</p>'+
+   (need===null?'':'<p>以所示报价 '+fmt(p,2)+' 元和 '+x.model.multiples[1]+' 倍退出 PE 反推，要实现 12.5% 的一年回报，2027 年'+(stake?'主营利润需约 ':'归母利润需约 ')+fmt(need,2)+' 亿元'+(stake?'，已扣除基准股权终值':'')+'。</p>')+
+   '<p>研究仓位上限 '+cap+'%，未设目标权重。价格触区后仍需核验经营条件。</p></section>';
+ }
  if(x.decModel)body+=decValuation(x,v,p);
  if(x.fullReview){const f=x.fullReview;body+='<section class="section audit"><h3>'+escapeHTML(x.decModel?'五家公司估值与反证':x.reviewDec&&x.code==='02057'?'中通三季报复核':x.model?.type==='sotp'?'平台公司财报专项复核':x.wusReview?'沪电股份财报与订单复核':x.metalsReview?'资源股财报与周期复核':x.powerReview?'电力设备订单与现金复核':f.report?'腾讯财报专项复核':'全池财报与宏观复核')+' · '+escapeHTML(f.date)+'</h3><p><b>披露口径：</b>'+escapeHTML(f.reportPeriod)+'</p><p>'+escapeHTML(f.facts)+'</p><p>'+escapeHTML(f.cash)+'</p><p><b>独立判断：</b>'+escapeHTML(f.judgment)+'</p><p><b>价格处理：</b>'+escapeHTML(f.priceDecision)+'</p><p><b>尚需证明：</b>'+escapeHTML(f.limitation)+'</p><p><a href="'+escapeHTML(f.source)+'" target="_blank" rel="noopener">财报/披露入口 ↗</a></p>'+(f.secondarySource?'<p><a href="'+escapeHTML(f.secondarySource)+'" target="_blank" rel="noopener">二手权重线索（未用于重估） ↗</a></p>':'')+'<a href="'+escapeHTML(f.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/FULL-REVIEW-2026-11-11.md')+'" target="_blank" rel="noopener">对应复核报告 ↗</a></section>';}
  if((x.coreAssetReview||x.decModel||x.reviewDec&&!x.portfolio.included||x.reviewDec&&x.code==='02057')&&x.coreEvidence)body+='<details class="section"><summary>历史对照 · 11月1日买价证据</summary>'+evidenceDetail(x)+'</details>';
@@ -311,7 +320,7 @@ function openDetail(x){
  else body+=evidenceDetail(x);
  if(x.quarterReview){const q=x.quarterReview;body+='<section class="section audit"><h3>季度复核 · '+escapeHTML(q.date)+' · '+escapeHTML(q.status)+'</h3>'+Object.entries(q.fields).map(([k,v])=>'<p><b>'+escapeHTML(k)+'：</b>'+escapeHTML(v)+'</p>').join('')+(q.sources||[]).map(([label,url])=>'<p><a href="'+escapeHTML(url)+'" target="_blank" rel="noopener">'+escapeHTML(label)+'</a></p>').join('')+'<a href="'+escapeHTML(q.report||'https://github.com/colourschen-bit/A-share-monitor/blob/main/QUARTERLY-REVIEW-2026-10-30.md')+'" target="_blank" rel="noopener">完整季度报告 ↗</a></section>';}
  body+='<section class="section audit"><h3>执行限制与复核时点</h3><p>'+escapeHTML(executionText(x))+'</p><p>经营状态：'+escapeHTML(x.conditionStatus==='verified'?'已核验':'待核验')+'；模型复核日期 '+escapeHTML(x.modelReviewedAt)+'；下次最迟复核 '+escapeHTML(x.modelReviewDueAt)+'。投资持有期与模型复核期限分别管理。</p>'+(x.bankReconciliation?'<p>'+escapeHTML(bankBridgeText(x))+'</p>':'')+'</section>';
- if(x.rankReview){const z=x.rankReview;
+ if(x.rankReview&&!x.entryReview){const z=x.rankReview;
   body+='<section class="section"><h3>分组复核 · '+escapeHTML(x.portfolio.grade)+' · 原全池#'+z.previousRank+'</h3><p>'+escapeHTML(x.portfolio.grade)+'；原全池#'+z.previousRank+'。'+escapeHTML(z.reason)+'</p><p>价格依据与缺口：'+escapeHTML(z.pricing)+'</p><p class="small">事实锚：'+escapeHTML(z.anchor)+'；证据日期：'+(z.evidenceDate||z.date)+'；排序复核：'+z.date+'。分组只表示研究顺序。</p></section>';
  }
  if(x.additionReview){const a=x.additionReview;
@@ -366,7 +375,7 @@ function openDetail(x){
  }
  } else body+='<section class="section"><h3>为何暂停价格结论</h3><p>'+escapeHTML(x.risk)+'</p><p>缺少重估输入时不使用旧终值自动生成买入/卖出标签。暂停定价不等于估值为零或建议清仓。</p></section>';
  body+='<div class="conditions section"><div class="card"><small>未来3–6月需要看到</small>'+escapeHTML(x.catalyst)+'</div><div class="card"><small>论点失效 / 风险</small>'+escapeHTML(x.risk)+'</div></div>';
- body+='<details class="section"><summary>旧版对照（失效归档，禁止直接交易）</summary><p class="small">'+escapeHTML(x.historical.model)+'</p><p>旧情景终值：'+x.historical.value.map(n=>fmt(n,2)).join(' / ')+'；当时没有完整计算链，因此不将差异解释为客观价值变化。</p><p class="small">旧资料（本轮未核验）：'+escapeHTML(x.historical.report)+'</p></details>';
+ if(x.historical)body+='<details class="section"><summary>旧版对照（失效归档，禁止直接交易）</summary><p class="small">'+escapeHTML(x.historical.model)+'</p><p>旧情景终值：'+x.historical.value.map(n=>fmt(n,2)).join(' / ')+'；当时没有完整计算链，因此不将差异解释为客观价值变化。</p><p class="small">旧资料（本轮未核验）：'+escapeHTML(x.historical.report)+'</p></details>';
  if(window.DASHBOARD_UI)window.DASHBOARD_UI.detail(x,body);
  else $('dBody').innerHTML=body;
  $('detail').showModal();

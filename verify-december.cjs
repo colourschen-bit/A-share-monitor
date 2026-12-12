@@ -4,9 +4,24 @@ const {loadResearch,classify,alertAssets}=require('./scripts/alert-quotes.cjs');
 const ctx=loadResearch(),r=ctx.window.RESEARCH,run=s=>vm.runInContext(s,ctx);
 ctx.Date=class Clock extends Date{constructor(...args){super(...(args.length?args:['2026-12-12T04:00:00Z']));}};
 const assets=alertAssets(ctx);
-assert.equal(new Set(assets.map(a=>a.code)).size,61);
-assert.equal(r.portfolio.allocated,76);
+assert.equal(new Set(assets.map(a=>a.code)).size,65);
+assert.equal(r.portfolio.allocated,66);
 assert.equal(r.portfolio.reserve+r.portfolio.allocated+r.portfolio.cash,100);
+assert.deepEqual(Array.from(assets,x=>x.portfolio.rank).sort((a,b)=>a-b),Array.from({length:65},(_,i)=>i+1));
+assert.equal(new Set(assets.map(a=>a.key)).size,65);
+for(const [code,rank,lo,hi,terminal] of [
+ ['300308',6,370,400,537.54],['300693',10,27,30,38.85],
+ ['603986',14,175,195,263.54],['601138',17,30,33,42.58]
+]){
+ const a=ctx.item=assets.find(x=>x.code===code),v=run('value(item)');
+ assert.equal(a.portfolio.rank,rank);
+ assert.equal(a.portfolio.included,rank<=15);
+ assert.equal(a.conditionStatus,'pending');
+ assert.deepEqual([v.lo,v.hi,+v.terminalValue.toFixed(2)],[lo,hi,terminal]);
+ for(const [price,bucket] of [[lo-.01,'below'],[lo,'zone'],[hi,'zone'],[hi+.01,'between']])
+  assert.equal(classify(ctx,a,{price,time:'20261211150000'}).bucket,bucket);
+}
+assert.equal(assets.find(x=>x.code==='601138').rankReview.groupRank,2);
 const expected={'601899':[23.66,24.18,27.21],'000807':[19.89,20.33,22.87],'603345':[77.02,78.73,88.57],'002463':[75.03,76.69,86.28],'002028':[97.02,99.17,111.57]};
 const calculator=fs.readFileSync('five-20261212.html','utf8').split('<script>')[1].split('</script>')[0];
 const calc=vm.createContext({document:{querySelectorAll:()=>[]}});
@@ -50,11 +65,11 @@ for(const code of drawerCodes)assert.ok(nodes.focusStocks.innerHTML.includes(exp
 nodes.closeFocus.onclick();
 assert.equal(nodes.focusPanel.open,false);
 const rows=el=>(el.innerHTML.match(/<tr data-code/g)||[]).length;
-assert.equal(rows(nodes.coreList),14);
+assert.equal(rows(nodes.coreList),15);
 assert.match(nodes.coreList.innerHTML,/601899/);
 assert.doesNotMatch(nodes.coreList.innerHTML,/600406|603444|603345/);
 ctx.location.hash='#watchlist';
-for(const [group,n] of Object.entries({all:36,B:12,C:20,T:4,D:11})){
+for(const [group,n] of Object.entries({all:39,B:15,C:20,T:4,D:11})){
  nodes.candidateGroup.value=group;ctx.window.DASHBOARD_UI.render();
  assert.equal(rows(nodes.candidateList),n);
  assert.doesNotMatch(nodes.candidateList.innerHTML,/undefined|NaN/);
@@ -63,4 +78,4 @@ for(const [group,n] of Object.entries({all:36,B:12,C:20,T:4,D:11})){
 nodes.search.value='601012';ctx.window.DASHBOARD_UI.render();
 assert.equal(rows(nodes.searchList),1);
 assert.match(nodes.searchList.innerHTML,/归档/);
-console.log('PASS Dec 12: 61 details, 14 core, 12/20/4/11 groups, archive search, five valuations, calculator parity and alerts.');
+console.log('PASS Dec 12: 65 details, 15 core, 15/20/4/11 groups, archive search, five valuations, calculator parity and alerts.');

@@ -5,21 +5,96 @@
  const byCode=new Map(r.assets.map(x=>[x.code,x]));
  const groups={"A": "条件核心", "B": "优先候补", "C": "事件观察", "T": "主题观察", "D": "归档"};
  // Codes, not old ranks, identify assets. Quotes never set ranking or valuation inputs.
+ const pdf=path=>'https://static.cninfo.com.cn/finalpage/2026-'+path+'.PDF';
+ const additions=[
+  {
+   code:'300308',name:'中际旭创',role:'高速光互联',bucket:'AI 互联',cap:6,price:416.75,quote:'https://data.cfi.cn/300308.html',
+   shares:11.72,profits:[290,420,510],pe:[12,15,18],zone:[370,400],
+   sources:[['三季报',pdf('10-30/1225643953')],['半年报摘要',pdf('08-22/1225491752')],['订单与供给',pdf('11-06/1225660601')]],
+   facts:'第三季度收入 277.69 亿元，归母 85.87 亿元，扣非 90.18 亿元。9 月末应收 173.09 亿元，存货 238.78 亿元。',
+   cash:'上半年经营现金净流入 18.00 亿元，第三季度单季约 62.08 亿元。前三季经营现金流仍低于购建长期资产支出约 11.52 亿元。',
+   note:'第三季度回款改善。跟踪 1.6T 放量后净利率和库存周转。',
+   driver:'客户认证、硅光良率和带宽升级有利于持续交付。供货紧张带来的溢价可能随扩产回落。',
+   gate:'核验 1.6T 订单交付、归母净利率能否维持 28% 以上，以及现金回收能否继续改善。',
+   fail:'核心客户砍单、净利率连续两季低于 25%，或库存和应收持续快于收入增长时重估。',
+   overlap:'与通信 ETF、工业富联共享云厂商资本开支风险。订单覆盖与实际回款须分开跟踪。'
+  },
+  {
+   code:'300693',name:'盛弘股份',role:'工业配套电源',bucket:'电力电子',cap:4,price:31.55,quote:'https://quote.cfi.cn/quote_300693.html',
+   shares:3.13,profits:[4.6,6.4,7.6],pe:[15,19,22],zone:[27,30],
+   sources:[['三季报',pdf('10-23/1225615748')],['半年报分部数据','https://pdf.dfcfw.com/pdf/H2_AN202608101827815235_1.pdf#page=28'],['经营调研',pdf('11-27/1225692993')]],
+   facts:'上半年工业配套电源收入 4.41 亿元，同比增长 57.81%，毛利率 61.94%。前三季度归母 3.66 亿元。',
+   cash:'前三季经营现金净流入 5.05 亿元，扣除购建长期资产支出余约 3.74 亿元。预收与应付增加也支持了现金流。',
+   note:'工业配套电源贡献上升。核验毛利率、预收转收入与四季度去库存。',
+   driver:'电能质量产品有助于客户减少停机损失。充电设备降价会抵消结构改善，模型未单列 AI 溢价。',
+   gate:'核验工业配套电源毛利率能否保持在 55% 以上，存货和合同负债能否转为交付。',
+   fail:'工业配套电源毛利率跌破 50%、收入增速低于 15%，或库存积压时重估。',
+   overlap:'与电网设备共享部分用电需求。核对客户预付与供应商账期，避免高估持续现金流。'
+  },
+  {
+   code:'603986',name:'兆易创新',role:'存储设计',bucket:'半导体存储',cap:3,price:218.44,quote:'https://quote.cfi.cn/quote.aspx?actstockid=22790',
+   shares:7.04,profits:[75,125,170],pe:[11,13,15],zone:[175,195],
+   stake:{shares:10.85672415,recognition:.6,prices:[12500,24000,39000].map(v=>v/678.84)},
+   sources:[['三季报',pdf('10-30/1225641959')],['长鑫持股',pdf('10-31/1225649723')],['关联采购',pdf('09-29/1225584778')]],
+   facts:'前三季归母 110.66 亿元，扣非 94.34 亿元。三季度末直接持有长鑫科技 10.8567 亿股。',
+   cash:'前三季经营现金净流入 101.24 亿元，扣除购建长期资产支出后余约 87.20 亿元。第三季度经营现金净流入 40.76 亿元。',
+   note:'分开估算主营利润与长鑫股权。跟踪存储价差、库存减值及回款。',
+   driver:'产品设计与客户关系支撑长期需求。存储涨价和投资重估的贡献可能消退。',
+   gate:'核验存储售价与采购成本之差、扣非盈利和库存周转，复核长鑫股权价值。',
+   fail:'产品降价快于采购成本下降、库存减值或长鑫股权同步缩水时重估。',
+   overlap:'长鑫同时是供应商和被投资企业。存储下行可同时压低主营盈利与股权价值。'
+  },
+  {
+   code:'601138',name:'工业富联',role:'AI 服务器制造',bucket:'AI 硬件',cap:3,price:36.98,quote:'https://quotewh.cfi.cn/quote_601138.html',
+   shares:198.44,profits:[480,650,800],pe:[10,13,15],zone:[30,33],
+   sources:[['三季报',pdf('10-30/1225639532')],['半年报摘要',pdf('08-12/1225468088')]],
+   facts:'第三季度归母 166.34 亿元，云计算收入同比增长 75%。9 月末应收账款约 1,975 亿元。',
+   cash:'上半年经营现金净流入 73.91 亿元，第三季度单季净流出约 41.76 亿元。前三季经营现金流低于购建长期资产支出约 108.72 亿元。',
+   note:'服务器与交换机出货增长，第三季度经营现金净流出。等待应收回落。',
+   driver:'规模制造、ASIC 和交换机拓展支持收入。低净利率使回款延迟、融资成本和客户压价的影响放大。',
+   gate:'核验应收账款是否回落、全年经营现金流能否覆盖归母利润的 60%，净利率能否保持在 4% 以上。',
+   fail:'应收和借款同时快速上升，或净利率持续跌破 4% 时下调盈利预期。',
+   overlap:'与中际旭创共享云厂商资本开支风险。优先核查回款，再评估核心席位。'
+  }
+ ];
+ for(const a of additions){
+  const {code,name,role,bucket,shares,profits,pe,zone,stake,cap,sources,facts,cash,note,driver,gate,fail,overlap}=a;
+  if(byCode.has(code))throw Error('Duplicate research code '+code);
+  const market=code.startsWith('6')?'SH':'SZ',source=sources[0][1];
+  const extra=stake?stake.prices.map(p=>p*stake.shares*stake.recognition/shares):[0,0,0];
+  const basis=stake?'按主营正常化利润估值，剔除投资估值变动。长鑫按 18.41、35.35、57.45 元三种情景，持股 10.8567 亿股，价值计入 60%。':'2027 年归母利润乘退出 PE，再除以股本。';
+  const bridge=profits.map((n,i)=>['压力','基准','修复'][i]+'情景　'+n+' 亿元 × '+pe[i]+' 倍 ÷ '+shares+' 亿股'+(stake?'，另计股权每股 '+extra[i].toFixed(2)+' 元':''));
+  const asset={name,code,market,key:market.toLowerCase()+code,kind:'stock',portfolio:{rank:null,role,bucket,weight:0},
+   model:{type:'eps',inputs:profits.map(n=>n/shares),multiples:pe,extra,annualReturnRates:[.1,.125,.15],reviewBuyZone:zone,
+    timeBasis:'earnings-year',forecastYear:2027,valuationDate:close,targetDate:'2027-12-11',evidenceUrl:source,reference:basis},
+   entryReview:{shares,cap,stake},reportPeriod:'2026Q3',modelReviewedAt:date,modelReviewDueAt:'2027-01-30',
+   valuationStatus:'conditional',conditionStatus:'pending',gate:'pending',catalyst:gate,risk:fail,verification:driver,
+   fact:facts,source,sources,analysis:{verdict:note,moat:driver,bridge,basis,quality:cash,overlap},
+   quarterReview:{date,depth:'detailed',status:'三季度与一年回报重算',fields:{经营:facts,现金:cash},report:source},
+   audit:{date,stage:'情景已更新，经营待验证',done:basis,missing:gate,next:gate,conclusion:note}};
+  r.assets.push(asset);
+  byCode.set(code,asset);
+ }
+ const additionRows=additions.map(a=>[a.code,a.code==='601138'?'B':'A',a.note,a.price,a.quote]);
  const ranked=[
   ["600036", "A", "净息差1.82%，零售负债仍有优势。若关注及逾期贷款率继续上升，按较低持续ROE重算，不能只等股价跌。", 42.72, "https://cn.investing.com/equities/merchants-bank-historical-data"],
   ["601899", "A", "金铜放量要看权益产量。下调实现价后，跟踪卡莫阿复产和赤峰黄金归母贡献。", 24.76, "https://hk.investing.com/equities/zijin-mining-historical-data"],
   ["02328", "A", "前三季综合成本率95.8%，承保改善与净利下滑并存。若赔付率恶化、准备金不足或偿付能力走弱则下调。", 16.83, "https://ca.investing.com/equities/picc-property---casualty-historical-data"],
   ["00700", "A", "Q3实际自由现金流负691亿元。剔除预付后的正数不能用于分红。等实际连续两季为正、滚动达950亿元并核新采购。", 347.2, "https://hk.investing.com/equities/tencent-holdings-hk-historical-data"],
   ["002270", "A", "单季扣非快于累计，维保与海外认证有价值。分拆电站租赁，核验设备回款和海外毛利，暂不追价。", 20.59, "https://www.laocaifu.com/stock/002270/lishi/"],
+  additionRows[0],
   ["002028", "A", "第三季度毛利率同比回落约2.37个百分点。跟踪变压器交付、库存和回款。", 99.55, "https://cn.investing.com/equities/sieyuan-electric-a-historical-data"],
   ["600938", "A", "以中周期油价核分红。若库存持续上升，查产量、桶油成本与维持性投入能否抵消油价回落。", 28.82, "https://cn.investing.com/equities/cnooc-ltd-a-historical-data"],
   ["02057", "A", "Q3件量增7%，调整后净利仅增2.6%，经营现金37.21亿元。若单票利润继续下滑或驿站补贴加码则降级。", 164.5, "https://cn.investing.com/equities/zto-express-cayman-inc-hk-historical-data"],
+  additionRows[1],
   ["600941", "A", "Q3扣非接近持平，现金底盘仍强。价格远超原区间，检查算力租赁及资本开支后能分多少现金。", 105.35, "https://www.dpyi.com/stocks/600941.html"],
   ["300760", "A", "单季降幅收窄仍未转正。等国内采购转为验收回款，并复核海外毛利与耗材复购。", 187.09, "https://cn.investing.com/equities/shenzhen-mindray-bio-medical-historical-data"],
   ["001872", "A", "吞吐量和利润增速要与联营现金分红对照。若扩建回报低于融资成本或贸易量价齐降则下调。", 27, "https://tw.stock.yahoo.com/quote/001872.SZ"],
+  additionRows[2],
   ["000333", "A", "前三季归母增9.27%，扣非降22.5%。先配对看汇兑与套保，再拆工业现金，海外增长不能单独支撑提价。", 93.31, "https://hk.investing.com/equities/midea-group-a-historical-data"],
-  ["600900", "A", "单季降幅扩大。剔除来水波动后核电价、偿债与股息率，防守资产同样有估值风险。", 30.64, "https://cn.investing.com/equities/yangtze-power-historical-data"],
-  ["605499", "A", "单季扣非转负，品牌优势仍在。观察终端动销、经销商库存与销售费用率，若连续走弱则让位。", 122.74, "https://cn.investing.com/equities/eastroc-beverage-group-historical-data"],
+  ["600900", "B", "单季降幅扩大。剔除来水波动后核电价、偿债与股息率，防守资产同样有估值风险。", 30.64, "https://cn.investing.com/equities/yangtze-power-historical-data"],
+  additionRows[3],
+  ["605499", "B", "单季扣非转负，品牌优势仍在。观察终端动销、经销商库存与销售费用率，若连续走弱则让位。", 122.74, "https://cn.investing.com/equities/eastroc-beverage-group-historical-data"],
   ["002463", "B", "第三季度应收、存货环比增速低于收入。核验回款能否覆盖扩产。", 78, "https://m.igu888.com/hangqing/002463.html"],
   ["002142", "B", "不良率0.76%，核心一级资本充足率9.56%。增速领先，需核扩表资本消耗和逾期迁徙，与招行二选一。", 35.53, "https://hk.investing.com/equities/bank-of-ningbo-a-historical-data"],
   ["000792", "B", "钾锂分开估，确认并表、少数权益和钾肥合同价。若锂回落后现金仍覆盖扩产，可再上调。"],
@@ -81,16 +156,16 @@
   if(included)delete x.rankReview;
   else x.rankReview={date,group,groupRank,previousRank,candidateRank:rank-count.A,reason:note,
    anchor:x.reportPeriod||'见披露记录',evidenceDate:x.modelReviewedAt||x.fullReview?.date||date,
-   pricing:x.fullReview?.priceDecision||'保留原有价格核验限制'};
+   pricing:x.entryReview?x.model.reference:x.fullReview?.priceDecision||'保留原有价格核验限制'};
  });
  const allocated=r.assets.reduce((n,x)=>n+x.portfolio.weight,0);
  Object.assign(r.portfolio,{allocated,reserve:r.portfolio.equity-allocated,
   method:'最多15个条件核心，按持续盈利、现金兑现、估值及风险重叠分配研究时间。五家专项跟踪次序独立于长期席位。',
-  changes:'紫金进入核心，权重待定。国电南瑞、吉比特转候补，安井复核后留在候补。第15席空缺。保留原13家权重，其余9%暂留现金，另有15%现金底线。'});
+  changes:'紫金进入核心，权重待定。国电南瑞、吉比特转候补，安井复核后留在候补。中际旭创、盛弘股份、兆易创新进入条件核心，权重待定。长江电力、东鹏饮料转候补，工业富联列候补第 2。研究仓位上限不自动转为目标权重。'});
  Object.assign(r.excludedReview,{date,count:r.assets.length-count.A,
   method:'候补按周复核，事件观察等待财报或经营变化，主题观察跟踪行业。归档项仅在筛选或搜索时展示，保留原风险提醒。',
-  groups:'12 家优先候补，20 家事件观察，4 只主题 ETF，11 项归档。',
-  scope:'全池 61 项复核，22 项更新收盘快照。五家重估，其他资产沿用原模型与到期限制。ETF 未重算成分权重。'});
+  groups:'15 家优先候补，20 家事件观察，4 只主题 ETF，11 项归档。',
+  scope:'原 61 项中 22 项更新收盘快照、五家重估。再新增四家及其情景，合计 65 项。其他资产沿用原模型与到期限制。ETF 未重算成分权重。'});
  r.asOf=date;
  r.decMacro=[
   ['中国制造业 · 11月','制造业 PMI 49.4。','关注订单能否转化为出货和回款。','https://www.stats.gov.cn/sj/sjjd/202611/t20261130_1965954.html'],

@@ -4,6 +4,7 @@
  const panels=['overview','watchlist','research'];
  const groupNames={B:'优先候补',C:'事件观察',T:'主题观察',D:'归档'};
  const logs=[
+  ['2026-12-12','新增四家公司','中际旭创、盛弘股份、兆易创新进入条件核心，工业富联列入优先候补。','FOUR-2026-12-12.md',['300308','300693','603986','601138']],
   ['2026-12-12','全池复核与五家公司估值','紫金进入核心，南瑞、吉比特转候补。安井留在候补，云铝下调优先级。','REVIEW-2026-12-12.md',research.focusCodes],
   ['2026-12-08','移动、招行、华明、美的','补齐分红、回购和经营证据，现行关注区间不变。','CORE-ASSET-REVIEW-2026-12-08.md',['600941','600036','002270','000333']],
   ['2026-12-08','思源电气、东方电气','重算一年回报门槛，继续核交付与现金。','POWER-VALUATION-2026-12-08.md',['002028','600875']],
@@ -94,7 +95,7 @@
  function method(){
   const p=research.portfolio, buckets={};
   for(const x of state.filter(x=>x.portfolio.included&&x.portfolio.weight))buckets[x.portfolio.bucket]=(buckets[x.portfolio.bucket]||0)+x.portfolio.weight;
-  return '<p>'+h([p.method,p.caveat,p.execution,p.changes].join(' '))+'</p><p>盈利驱动分布（不是实测相关系数）：'+h(Object.entries(buckets).map(([k,v])=>k+' '+v+'%').join(' · '))+'</p><p>报价可能延迟。历史报价不计入同日触区指标。港股列表采用港元；历史与模型汇率按对应报告口径。情景回报只对存在明确目标日的标的计算，不含税费；腾讯及阿里按各自模型计入假设股息。ETF历史成分权重及限制见个股研究。</p><p>'+report('REVIEW-2026-12-12.md','最新分组与五家重估')+' · '+report('FULL-REVIEW-2026-11-11.md','11月历史口径')+' · <a href="archive/2026-09-v2.html" target="_blank" rel="noopener">旧版归档（已停用）</a></p>';
+  return '<p>'+h([p.method,p.caveat,p.execution,p.changes].join(' '))+'</p><p>盈利驱动分布（不是实测相关系数）：'+h(Object.entries(buckets).map(([k,v])=>k+' '+v+'%').join(' · '))+'</p><p>报价可能延迟。历史报价不计入同日触区指标。港股列表采用港元；历史与模型汇率按对应报告口径。情景回报只对存在明确目标日的标的计算，不含税费；腾讯及阿里按各自模型计入假设股息。ETF历史成分权重及限制见个股研究。</p><p>'+report('REVIEW-2026-12-12.md','12 月首轮分组与五家重估')+' · '+report('FULL-REVIEW-2026-11-11.md','11月历史口径')+' · <a href="archive/2026-09-v2.html" target="_blank" rel="noopener">旧版归档（已停用）</a></p>';
  }
  function researchLog(){
   const macro=items=>items.map(m=>'<article><h3>'+h(m.title)+'</h3><p>'+h(m.fact)+'</p><p>'+h(m.inference)+'</p><a href="'+h(m.url)+'" target="_blank" rel="noopener">证据来源</a></article>').join('');
@@ -136,7 +137,7 @@
     /估值|情景|回报|关注区|穿透|定价/.test(label)||el.tagName==='P'?'valuation':'evidence';
    groups[k].push(el.outerHTML);
   }
-  $('dBody').innerHTML='<div class="drawer-summary"><div class="drawer-prices"><div><span>报价 · '+h(m.date||'—')+'</span><strong>'+m.spot+' <small>'+m.unit+'</small></strong><span class="meta">'+h(x.quoteOrigin||'')+(x.reviewDec.quoteSource&&m.date==='2026-12-11'?' · <a target="_blank" rel="noopener" href="'+h(x.reviewDec.quoteSource)+'">收盘依据</a>':'')+'</span></div><div><span>条件关注区'+(m.v&&modelIsDue(x)?' · 已到复核日':'')+'</span><strong>'+m.band+' <small>'+m.unit+'</small></strong>'+range(x,m)+'<span class="meta">'+labels[m.position]+'</span></div></div><div class="drawer-gate"><span class="badge '+m.exec[1]+'">'+m.exec[0]+'</span><p>'+h(executionText(x))+'</p></div><p><b>'+h(x.portfolio.grade)+' · 原全池 #'+x.reviewDec.previousRank+'</b>　'+h(x.reviewDec.note)+'</p><p><b>下一项核验</b>　'+h(x.catalyst)+'</p></div>'+
+  $('dBody').innerHTML='<div class="drawer-summary"><div class="drawer-prices"><div><span>报价 · '+h(m.date||'—')+'</span><strong>'+m.spot+' <small>'+m.unit+'</small></strong><span class="meta">'+h(x.quoteOrigin||'')+(x.reviewDec.quoteSource&&m.date==='2026-12-11'?' · <a target="_blank" rel="noopener" href="'+h(x.reviewDec.quoteSource)+'">收盘依据</a>':'')+'</span></div><div><span>条件关注区'+(m.v&&modelIsDue(x)?' · 已到复核日':'')+'</span><strong>'+m.band+' <small>'+m.unit+'</small></strong>'+range(x,m)+'<span class="meta">'+labels[m.position]+'</span></div></div><div class="drawer-gate"><span class="badge '+m.exec[1]+'">'+m.exec[0]+'</span><p>'+h(executionText(x))+'</p></div><p><b>'+h(x.portfolio.grade)+' · 全池 #'+x.portfolio.rank+'</b>　'+h(x.reviewDec.note)+'</p><p><b>下一项核验</b>　'+h(x.catalyst)+'</p></div>'+
    [['估值推导与价格敏感性','valuation'],['财报、现金与研究证据','evidence'],['复核期限、成立与失效条件','risk'],['历史估值与对照','history']].filter(([,k])=>groups[k].length).map(([label,k])=>(x.decModel&&k==='valuation'?accordion(label,groups[k].join('')).replace('<details ','<details open '):accordion(label,groups[k].join('')))).join('');
   const ema=window.DASHBOARD_EMA20?.mount($('dBody').querySelector('.drawer-summary'),x);
   if(ema)window.DASHBOARD_ASHARE_INDICATORS?.mount(ema,x);
